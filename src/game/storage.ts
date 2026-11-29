@@ -1,0 +1,185 @@
+import { ROUNDS } from './constants';
+import type { Outcome, Run, RoundResult } from './types';
+
+export const STORAGE_KEY = 'deepdive:v1';
+const SAVE_VERSION = 1;
+const MAX_DAILIES = 60;
+
+export interface Settings {
+  sound: boolean;
+  untimedPractice: boolean;
+  reduceMotion: boolean;
+}
+
+export interface DailyRecord {
+  dateKey: string;
+  bankVersion: number;
+  questionIds: string[];
+  results: RoundResult[];
+  completedAt: number;
+}
+
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  settings: Settings;
+  activeDaily: Run | null;
+  dailies: Record<string, DailyRecord>;
+}
+
+export const DEFAULT_SETTINGS: Settings = { sound: false, untimedPractice: false, reduceMotion: false };
+
+export function emptySave(): SaveData {
+  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {} };
+}
+
+// ---------- validation guards ----------
+const OUTCOMES: readonly Outcome[] = ['correct', 'incorrect', 'skipped', 'timeout'];
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isNumOrNull = (v: unknown) => v === null || isNum(v);
+const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const isDateKey = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function isResult(v: unknown): v is RoundResult {
+  return (
+    isObj(v) &&
+    typeof v.questionId === 'string' &&
+    OUTCOMES.includes(v.outcome as Outcome) &&
+    (v.answer === null || typeof v.answer === 'string') &&
+    isNum(v.elapsedMs)
+  );
+}
+
+function isResults(v: unknown, ids: string[]): v is RoundResult[] {
+  return Array.isArray(v) && v.length <= ROUNDS && v.every((r, i) => isResult(r) && r.questionId === ids[i]);
+}
+
+export function isRun(v: unknown): v is Run {
+  if (!isObj(v)) return false;
+  if (typeof v.id !== 'string' || (v.mode !== 'daily' && v.mode !== 'practice')) return false;
+  if (!(v.dateKey === null || isDateKey(v.dateKey)) || !isNum(v.bankVersion)) return false;
+  if (!isStrArr(v.questionIds) || v.questionIds.length !== ROUNDS || new Set(v.questionIds).size !== ROUNDS) return false;
+  if (typeof v.timed !== 'boolean') return false;
+  if (!['question', 'feedback', 'descending', 'results'].includes(v.phase as string)) return false;
+  if (!isNum(v.roundIndex) || v.roundIndex < 0 || v.roundIndex >= ROUNDS || !Number.isInteger(v.roundIndex)) return false;
+  if (!isNumOrNull(v.roundStartedAt) || !isNumOrNull(v.deadline) || !isNumOrNull(v.completedAt)) return false;
+  if (!isResults(v.results, v.questionIds)) return false;
+  // Phase and result count must agree.
+  const n = v.results.length;
+  const ri = v.roundIndex;
+  if ((v.phase === 'question' || v.phase === 'descending') && n !== ri) return false;
+  if (v.phase === 'feedback' && n !== ri + 1) return false;
+  if (v.phase === 'results' && n !== ROUNDS) return false;
+  if (v.timed && v.phase === 'question' && v.deadline === null) return false;
+  return true;
+}
+
+function isDailyRecord(v: unknown, key: string): v is DailyRecord {
+  return (
+    isObj(v) &&
+    v.dateKey === key &&
+    isNum(v.bankVersion) &&
+    isStrArr(v.questionIds) &&
+    v.questionIds.length === ROUNDS &&
+    isResults(v.results, v.questionIds) &&
+    v.results.length === ROUNDS &&
+    isNum(v.completedAt)
+  );
+}
+
+/** Parse a raw stored string. Anything malformed falls back to defaults, field by field. */
+export function parseSave(raw: string | null): SaveData {
+  const save = emptySave();
+  if (!raw) return save;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return save;
+  }
+  if (!isObj(data) || data.version !== SAVE_VERSION) return save;
+
+  if (isObj(data.settings)) {
+    for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+      if (typeof data.settings[k] === 'boolean') save.settings[k] = data.settings[k] as boolean;
+    }
+  }
+  if (isRun(data.activeDaily) && data.activeDaily.mode === 'daily' && data.activeDaily.dateKey) {
+    save.activeDaily = data.activeDaily;
+  }
+  if (isObj(data.dailies)) {
+    for (const [k, rec] of Object.entries(data.dailies)) {
+      if (isDailyRecord(rec, k)) save.dailies[k] = rec;
+    }
+  }
+  return save;
+}
+
+/** Store a completed daily. Saving the same run twice changes nothing. */
+export function withCompletedDaily(save: SaveData, run: Run): SaveData {
+  if (run.mode !== 'daily' || !run.dateKey || run.phase !== 'results' || run.completedAt === null) return save;
+  if (save.dailies[run.dateKey]) {
+    return save.activeDaily?.id === run.id ? { ...save, activeDaily: null } : save;
+  }
+  const dailies: Record<string, DailyRecord> = {
+    ...save.dailies,
+    [run.dateKey]: {
+      dateKey: run.dateKey,
+      bankVersion: run.bankVersion,
+      questionIds: run.questionIds,
+      results: run.results,
+      completedAt: run.completedAt,
+    },
+  };
+  const keys = Object.keys(dailies).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_DAILIES))) delete dailies[k];
+  return { ...save, dailies, activeDaily: null };
+}
+
+/** Number of consecutive UTC days ending today (or yesterday) with a completed daily. */
+export function dailyStreak(save: SaveData, todayKey: string): number {
+  const day = 86_400_000;
+  let t = Date.parse(`${todayKey}T00:00:00Z`);
+  if (!save.dailies[todayKey]) t -= day;
+  let streak = 0;
+  while (save.dailies[new Date(t).toISOString().slice(0, 10)]) {
+    streak++;
+    t -= day;
+  }
+  return streak;
+}
+
+// ---------- browser adapter (never throws) ----------
+function safeStorage(): Storage | null {
+  try {
+    const s = globalThis.localStorage;
+    if (!s) return null;
+    const probe = '__deepdive_probe__';
+    s.setItem(probe, '1');
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export function loadSave(): { save: SaveData; available: boolean } {
+  const s = safeStorage();
+  if (!s) return { save: emptySave(), available: false };
+  try {
+    return { save: parseSave(s.getItem(STORAGE_KEY)), available: true };
+  } catch {
+    return { save: emptySave(), available: false };
+  }
+}
+
+export function writeSave(save: SaveData): boolean {
+  const s = safeStorage();
+  if (!s) return false;
+  try {
+    s.setItem(STORAGE_KEY, JSON.stringify(save));
+    return true;
+  } catch {
+    return false;
+  }
+}

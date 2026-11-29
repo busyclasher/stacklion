@@ -1,0 +1,7 @@
+node_modules
+dist
+qa-screenshots
+skills
+.agents
+scripts
+*.log

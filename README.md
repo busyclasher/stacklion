@@ -1,0 +1,30 @@
+# Deep Dive
+
+A browser game for practising coding interview questions. Each dive is seven rounds. Every correct answer earns 100 XP and takes the diver 1,000 m deeper, through five pixel-art zones: Surface, Sunlit Reef, Twilight Zone, Deep Sea and The Abyss.
+
+It runs entirely in the browser. Progress is kept in `localStorage`, and there is no backend or network service.
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+## Checks
+
+```bash
+npm test             # Vitest: reducer/timer invariants, storage guards, grading, daily selection, and execution of every code-trace snippet (node + python3)
+npm run typecheck
+npm run build
+npm run qa           # needs the dev server running and Google Chrome installed: browser journeys + screenshots in qa-screenshots/
+```
+
+## Layout
+
+- `src/game/`: pure rules (reducer, grading, daily selection, storage), all independent of React.
+- `src/content/questions.ts`: the question bank. Bump `BANK_VERSION` whenever the bank's meaning changes.
+- `src/art/`: original pixel art (sprites, bitmap font) and the layered canvas renderer.
+- `src/components/`: React screens and the HUD.
+- `DECISIONS.md`: product rules and the assumptions made in place of the missing `DEEP_DIVE_PROTOTYPE.md`.
+- `AGENTS.md` and `.agents/skills/`: agent working instructions.

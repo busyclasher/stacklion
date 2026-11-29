@@ -1,0 +1,19 @@
+{
+  "note": "All art is original and drawn in code for this prototype (no external files). Status 'prototype' means it is complete for the slice but has not had final art direction.",
+  "assets": [
+    { "id": "diver", "purpose": "Player avatar (brass-helmet diver), recognisable in all zones", "logical": "16x20", "transparency": true, "anchor": "centre", "frames": 2, "source": "src/art/sprites.ts DIVER_FRAMES", "license": "original", "status": "prototype" },
+    { "id": "boat", "purpose": "Dive boat at the surface", "logical": "24x10", "transparency": true, "anchor": "waterline row 7", "frames": 1, "source": "src/art/sprites.ts BOAT", "license": "original", "status": "prototype" },
+    { "id": "fish-a/b/c", "purpose": "Reef fish schools", "logical": "8x5, 7x6, 6x3", "transparency": true, "anchor": "top-left", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "turtle", "purpose": "Reef ambient creature", "logical": "16x8", "transparency": true, "anchor": "top-left", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "jelly", "purpose": "Twilight bioluminescent jellyfish", "logical": "9x10", "transparency": true, "anchor": "top-left", "frames": 2, "source": "src/art/sprites.ts JELLY_FRAMES", "license": "original", "status": "prototype" },
+    { "id": "lanternfish", "purpose": "Twilight and deep-sea schools", "logical": "6x3", "transparency": true, "anchor": "top-left", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "squid", "purpose": "Deep-sea creature with light spots", "logical": "6x11", "transparency": true, "anchor": "top-left", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "angler", "purpose": "Abyss creature with glowing lure", "logical": "14x10", "transparency": true, "anchor": "lure at (11,0)", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "decor-reef", "purpose": "Branch coral, brain coral, tube sponge, anemone, animated kelp", "logical": "5x5 to 9x10", "transparency": true, "anchor": "bottom-centre on ledge", "frames": 1, "source": "src/art/sprites.ts + scene.ts", "license": "original", "status": "prototype" },
+    { "id": "decor-twilight", "purpose": "Sea fan, starfish, distant tapered spires", "logical": "5x4 to 10x9", "transparency": true, "anchor": "bottom-centre on ledge", "frames": 1, "source": "src/art/sprites.ts + scene.ts", "license": "original", "status": "prototype" },
+    { "id": "decor-deep", "purpose": "Hydrothermal vents with smoke and glow, tube worms", "logical": "7x8, 8x12", "transparency": true, "anchor": "bottom-centre on ledge", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "decor-abyss", "purpose": "Glowing crystals, trench floor, treasure chest", "logical": "5x9, 12x9", "transparency": true, "anchor": "bottom-centre", "frames": 1, "source": "src/art/sprites.ts", "license": "original", "status": "prototype" },
+    { "id": "scene-layers", "purpose": "Dithered water column, sky/sun/clouds, parallax far walls, near walls, darkness vignette", "logical": "viewport / integer scale", "transparency": false, "anchor": "n/a", "frames": 1, "source": "src/art/scene.ts (procedural)", "license": "original", "status": "prototype" },
+    { "id": "pixel-font", "purpose": "5x7 bitmap display font for logo and big numbers only", "logical": "5x7 per glyph", "transparency": true, "anchor": "n/a", "frames": 1, "source": "src/art/font.ts", "license": "original", "status": "prototype" }
+  ]
+}
