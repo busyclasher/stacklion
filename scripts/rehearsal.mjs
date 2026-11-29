@@ -42,7 +42,8 @@ try {
   await page.goto(URL);
   await page.getByRole('button', { name: 'Begin Dive' }).waitFor();
   await page.screenshot({ path: `${EVID}/01-landing.png` });
-  step('clean profile: landing shows Begin Dive, Practice, settings');
+  must(await page.getByRole('button', { name: 'Recovery', exact: true }).isDisabled(), 'Recovery should be locked on a clean profile');
+  step('clean profile: landing shows Begin Dive, four practice modes (Recovery locked), settings');
 
   // Settings controls work (sound on, then off again).
   const sound = page.locator('label.toggle', { hasText: 'Sound effects' });
@@ -101,11 +102,30 @@ try {
   must(/Copied!|clipboard is blocked/i.test(await page.locator('section.results').innerText()), 'share gave no feedback');
   step('share: copied or manual fallback shown');
 
-  await page.getByRole('button', { name: 'Practice dive' }).click();
+  // Recommended next dive (Recovery after misses) → setup → start → exit.
+  await page.getByRole('button', { name: 'Recovery dive →' }).click();
+  must(/due for review/.test(await page.locator('.setup').innerText()), 'Recovery setup did not disclose its mix');
+  await page.screenshot({ path: `${EVID}/05b-recovery-setup.png` });
+  await page.getByRole('button', { name: 'Start dive' }).click();
   await current();
   await page.getByRole('button', { name: 'Exit' }).click();
   await page.getByRole('button', { name: 'Surface' }).click();
-  step('practice from results → exit → home');
+  step('results → recommended Recovery → setup shows mix → start → exit → home');
+
+  // Interview Sprint: deferred reveal.
+  await page.getByRole('button', { name: 'Interview Sprint', exact: true }).click();
+  await page.getByRole('button', { name: 'Start dive' }).click();
+  for (let i = 0; i < 7; i++) {
+    const q = await current();
+    if (q.format === 'choice') await page.locator(`label[for="${q.id}-c${q.answerIndex}"]`).click();
+    else await page.locator('.typed-input').fill(q.canonical);
+    await page.getByRole('button', { name: 'Lock in answer' }).click();
+    if (i < 6) must((await page.locator('section.feedback, .pip-correct, .hud-xp').count()) === 0, 'Sprint revealed a grade mid-run');
+    else await page.locator('section.results').waitFor();
+  }
+  must(/7 \/ 7/.test(await page.locator('section.results').innerText()), 'Sprint results did not reveal 7/7');
+  await page.getByRole('button', { name: 'Surface' }).click();
+  step('Interview Sprint: no grade shown until results, then 7/7 revealed');
 
   // Returning profile: daily lock.
   await page.reload();

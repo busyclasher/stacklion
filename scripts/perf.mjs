@@ -2,6 +2,7 @@
 // Usage: npm run build && npx vite preview --port 4173, then: node scripts/perf.mjs [url]
 // Writes docs/qa/perf-results.json. Reports measured values only.
 import { chromium } from 'playwright-core';
+import { startPractice } from './lib.mjs';
 import { writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { QUESTIONS } from '../src/content/questions.ts';
@@ -122,7 +123,8 @@ for (const rate of [1, 4]) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   await page.goto(URL);
   for (let run = 0; run < 3; run++) {
-    await page.getByRole('button', { name: /Practice dive|Dive again/ }).click();
+    if (run === 0) await startPractice(page);
+    else await page.getByRole('button', { name: 'Dive again' }).click();
     await answerAll(page, true);
     await page.waitForTimeout(800);
   }
@@ -163,7 +165,7 @@ for (const rate of [1, 4]) {
   };
   await page.goto(URL);
   const samples = [];
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await answerAll(page, true);
   samples.push({ afterRun: 1, ...(await sample()) });
   for (let i = 2; i <= 20; i++) {

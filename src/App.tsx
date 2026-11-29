@@ -2,32 +2,59 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { playSfx } from './audio/sfx';
 import { DepthGauge, DepthReadout, OxygenMeter, RoundPips } from './components/Hud';
 import { FeedbackPanel } from './components/FeedbackPanel';
-import { Landing, type DailyStatus } from './components/Landing';
+import { Landing, MODE_INFO, type DailyStatus } from './components/Landing';
+import { defaultConfig, ModeSetup, type ModeConfig } from './components/ModeSetup';
 import { OceanCanvas } from './components/OceanCanvas';
 import { QuestionPanel } from './components/QuestionPanel';
 import { Results } from './components/Results';
 import { BANK_VERSION, getQuestion, hasQuestion, QUESTIONS } from './content/questions';
 import { DESCENT_MS, totals } from './game/constants';
 import { dailySeed, selectQuestions, utcDateKey } from './game/daily';
-import { createRun, recoverRun, reduceRun, type RunAction } from './game/reducer';
+import { createRun, isDeferred, recoverRun, reduceRun, type RunAction } from './game/reducer';
+import { recommend } from './game/recommend';
+import { eligible, planRecovery, selectDrill, type RecoveryPlan } from './game/selection';
+import { SKILL_LABEL } from './game/skills';
 import {
   dailyStreak,
   detectDailyConflict,
   loadSave,
   STORAGE_KEY,
   withCompletedDaily,
+  withRunHistory,
   writeSave,
   type DailyConflict,
   type SaveData,
   type Settings,
 } from './game/storage';
-import type { Run, RoundResult } from './game/types';
+import type { PracticeMode, Run, RoundResult } from './game/types';
 import type { SceneLayout } from './art/scene';
 
 type View =
   | { kind: 'landing' }
+  | { kind: 'setup'; config: ModeConfig }
   | { kind: 'run' }
   | { kind: 'record'; results: RoundResult[]; dateKey: string };
+
+/** The setup a practice run was started from, for its label and for "Dive again". */
+interface PracticeSetup {
+  config: ModeConfig;
+  label: string;
+  detail: string | null;
+}
+
+const DIFF_NAME = { mixed: 'Mixed', easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
+
+function setupLabel(c: ModeConfig): string {
+  const parts: string[] = [MODE_INFO[c.mode].name];
+  if (c.mode === 'focus' && c.skill) parts.push(SKILL_LABEL[c.skill]);
+  if (c.mode === 'explorer' || c.mode === 'focus') parts.push(DIFF_NAME[c.difficulty]);
+  if (c.mode !== 'sprint' && !c.timed) parts.push('Untimed');
+  return parts.join(' · ');
+}
+
+function recoveryDetail(p: RecoveryPlan): string {
+  return `Mix: ${p.mix.review} review · ${p.mix.target} from missed skills · ${p.mix.transfer} from another skill.`;
+}
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -73,6 +100,7 @@ export default function App() {
   const noticeDate = useRef<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
+  const [practice, setPractice] = useState<PracticeSetup | null>(null);
   const [view, setView] = useState<View>({ kind: 'landing' });
   const [pulse, setPulse] = useState<{ kind: 'correct' | 'wrong'; n: number } | null>(null);
   const [layout, setLayout] = useState<SceneLayout>({ anchorX: 0.5, anchorY: 0.45 });
@@ -134,7 +162,10 @@ export default function App() {
       runRef.current = next;
       setRun(next);
 
-      if (cur.phase === 'question' && next.phase === 'feedback') {
+      if (isDeferred(next) && next.results.length > cur.results.length && next.phase !== 'results') {
+        // Sprint: a neutral click for every locked answer, whatever the grade.
+        playSfx('select', sound);
+      } else if (cur.phase === 'question' && next.phase === 'feedback') {
         const o = next.results[next.results.length - 1].outcome;
         if (o === 'correct') {
           setPulse((p) => ({ kind: 'correct', n: (p?.n ?? 0) + 1 }));
@@ -147,9 +178,12 @@ export default function App() {
       if (next.phase === 'descending') playSfx('descend', sound);
       if (next.phase === 'results') playSfx('results', sound);
 
+      const s = saveRef.current;
       if (next.mode === 'daily') {
-        const s = saveRef.current;
-        persist(next.phase === 'results' ? withCompletedDaily(s, next) : { ...s, activeDaily: next });
+        persist(next.phase === 'results' ? withRunHistory(withCompletedDaily(s, next), next) : { ...s, activeDaily: next });
+      } else if (next.phase === 'results') {
+        // Practice runs are only logged once complete, and only to history.
+        persist(withRunHistory(s, next));
       }
     },
     [persist, sound, conflictFor],
@@ -207,22 +241,39 @@ export default function App() {
     );
   }, [startRun, available, adoptStored]);
 
-  const startPractice = useCallback(() => {
-    startRun(
-      createRun(
-        {
-          id: newId(),
-          mode: 'practice',
-          dateKey: null,
-          bankVersion: BANK_VERSION,
-          questionIds: selectQuestions(QUESTIONS, `practice:${newId()}`),
-          timed: !saveRef.current.settings.untimedPractice,
-          now: Date.now(),
-        },
-        getQuestion,
-      ),
-    );
-  }, [startRun]);
+  const openSetup = useCallback((mode: PracticeMode, preset?: Parameters<typeof defaultConfig>[1]) => {
+    setNotice(null);
+    setView({ kind: 'setup', config: defaultConfig(mode, preset) });
+  }, []);
+
+  /** Start a practice mode. The config, question IDs and bank version are frozen into the run. */
+  const startMode = useCallback(
+    (c: ModeConfig) => {
+      const seed = `${c.mode}:${newId()}`;
+      let ids: string[];
+      let detail: string | null = null;
+      if (c.mode === 'recovery') {
+        const plan = planRecovery(QUESTIONS, saveRef.current.history, Date.now(), seed);
+        if (!plan) return goHome();
+        ids = plan.ids;
+        detail = recoveryDetail(plan);
+      } else if (c.mode === 'sprint') {
+        ids = selectQuestions(QUESTIONS, seed);
+      } else {
+        ids = selectDrill(eligible(QUESTIONS, { skill: c.skill, difficulty: c.difficulty }), seed);
+      }
+      if (!ids.length) return;
+      const timed = c.mode === 'sprint' ? true : c.timed;
+      setPractice({ config: { ...c, timed }, label: setupLabel({ ...c, timed }), detail });
+      startRun(
+        createRun(
+          { id: newId(), mode: c.mode, dateKey: null, bankVersion: BANK_VERSION, questionIds: ids, timed, now: Date.now() },
+          getQuestion,
+        ),
+      );
+    },
+    [startRun, goHome],
+  );
 
   // Another tab wrote: refresh our view of storage, and leave a daily run that moved on elsewhere.
   useEffect(() => {
@@ -277,6 +328,8 @@ export default function App() {
   const sceneDepth = useMemo(() => {
     if (view.kind === 'record') return totals(view.results).depth;
     if (!run || view.kind !== 'run') return 0;
+    // Sprint: the diver stays put until results, so depth can't reveal a grade.
+    if (isDeferred(run) && run.phase !== 'results') return 0;
     // During feedback the HUD already shows the new depth, but the diver descends only on Continue.
     if (run.phase === 'feedback') return totals(run.results.slice(0, run.roundIndex)).depth;
     return totals(run.results).depth;
@@ -326,6 +379,13 @@ export default function App() {
       ? { kind: 'done', depth: totals(save.dailies[today].results).depth }
       : { kind: 'new' };
 
+  const recoveryPlan = useMemo(() => planRecovery(QUESTIONS, save.history, Date.now(), `recovery:${today}:${save.history.length}`), [save.history, today]);
+  const recoveryBlocked = recoveryPlan ? null : 'Unlocks after you miss a question in a finished dive. Nothing to recover yet.';
+  const recommendFor = (results: RoundResult[], timed: boolean) => {
+    const r = recommend(results, timed, (id) => (hasQuestion(id) ? getQuestion(id) : undefined), !!recoveryPlan);
+    return { ...r, onClick: () => openSetup(r.mode, r.preset) };
+  };
+
   // ── render ──
   let screen: ReactNode;
   if (view.kind === 'landing') {
@@ -339,9 +399,22 @@ export default function App() {
         notice={notice}
         saveFailed={saveFailed}
         diverSlot={slotRef}
+        recoveryBlocked={recoveryBlocked}
         onDaily={startDaily}
-        onPractice={startPractice}
+        onMode={(m) => openSetup(m)}
         onSetting={setSetting}
+      />
+    );
+  } else if (view.kind === 'setup') {
+    screen = (
+      <ModeSetup
+        key={JSON.stringify(view.config)}
+        initial={view.config}
+        countFor={(c) => eligible(QUESTIONS, { skill: c.mode === 'focus' ? c.skill : null, difficulty: c.difficulty }).length}
+        recovery={recoveryPlan}
+        diverSlot={slotRef}
+        onStart={startMode}
+        onBack={goHome}
       />
     );
   } else if (view.kind === 'record') {
@@ -349,28 +422,33 @@ export default function App() {
       <Results
         results={view.results}
         mode="daily"
-        dateKey={view.dateKey}
+        label={`Daily ${view.dateKey}`}
         streak={streak}
         diverSlot={slotRef}
-        onPractice={startPractice}
+        recommendation={recommendFor(view.results, true)}
         onHome={goHome}
       />
     );
   } else if (run && run.phase === 'results') {
+    const isDaily = run.mode === 'daily';
     screen = (
       <Results
         results={run.results}
         mode={run.mode}
-        dateKey={run.dateKey}
+        label={isDaily ? `Daily ${run.dateKey}` : (practice?.label ?? MODE_INFO[run.mode as PracticeMode].name)}
+        detail={isDaily ? null : practice?.detail}
         streak={streak}
         diverSlot={slotRef}
-        onPractice={startPractice}
+        recommendation={recommendFor(run.results, run.timed)}
+        onAgain={!isDaily && practice ? () => (practice.config.mode === 'recovery' && !recoveryPlan ? goHome() : startMode(practice.config)) : undefined}
         onHome={goHome}
       />
     );
   } else if (run) {
     const q = getQuestion(run.questionIds[run.roundIndex]);
-    const earned = totals(run.results).depth;
+    const deferred = isDeferred(run);
+    const total = run.questionIds.length;
+    const earned = deferred ? 0 : totals(run.results).depth;
     const result = run.phase === 'feedback' ? run.results[run.roundIndex] : null;
     const frozenLeft =
       result && run.timed ? Math.max(0, q.timeLimitSec * 1000 - result.elapsedMs) : null;
@@ -378,17 +456,27 @@ export default function App() {
       <div className="game">
         <header className="hud">
           <div className="hud-row">
-            <RoundPips results={run.results} current={run.roundIndex} />
-            <div className="hud-xp" aria-label={`${totals(run.results).xp} XP`}>
-              <span className="xp-pearl" aria-hidden="true" />
-              {totals(run.results).xp} XP
-            </div>
+            <RoundPips results={run.results} current={run.roundIndex} total={total} neutral={deferred} />
+            {deferred ? (
+              <div className="hud-mode">Sprint</div>
+            ) : (
+              <div className="hud-xp" aria-label={`${totals(run.results).xp} XP`}>
+                <span className="xp-pearl" aria-hidden="true" />
+                {totals(run.results).xp} XP
+              </div>
+            )}
             <button type="button" className="btn btn-icon" onClick={() => exitDialog.current?.showModal()}>
               Exit
             </button>
           </div>
           <div className="hud-row">
-            <DepthReadout depth={earned} />
+            {deferred ? (
+              <p className="sprint-status" aria-live="polite">
+                {run.results.length === 0 ? 'Feedback at the end' : `${run.results.length} of ${total} locked in`}
+              </p>
+            ) : (
+              <DepthReadout depth={earned} />
+            )}
             <OxygenMeter timed={run.timed} deadline={run.deadline} limitMs={q.timeLimitSec * 1000} frozenLeftMs={frozenLeft} />
           </div>
         </header>
@@ -404,15 +492,17 @@ export default function App() {
           </div>
           {run.phase === 'question' && (
             <QuestionPanel
+              key={`${run.id}:${run.roundIndex}`}
               question={q}
               roundIndex={run.roundIndex}
+              total={total}
               onSubmit={(a) => act('submit', a)}
               onSkip={() => act('skip')}
               onSelect={() => playSfx('select', sound)}
             />
           )}
           {run.phase === 'feedback' && result && (
-            <FeedbackPanel question={q} result={result} roundIndex={run.roundIndex} onContinue={() => act('continue')} />
+            <FeedbackPanel question={q} result={result} roundIndex={run.roundIndex} total={total} onContinue={() => act('continue')} />
           )}
           {run.phase === 'descending' && (
             <section className="panel descending" aria-live="polite">
@@ -430,7 +520,7 @@ export default function App() {
           <p>
             {run.mode === 'daily'
               ? "Today's dive is saved and you can resume it from the start screen. The current question's oxygen keeps running, though."
-              : 'This practice dive will be lost.'}
+              : `This ${MODE_INFO[run.mode as PracticeMode].name} dive will be lost.`}
           </p>
           <div className="actions">
             <button

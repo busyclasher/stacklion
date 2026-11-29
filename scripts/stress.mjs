@@ -2,6 +2,7 @@
 // Usage: node scripts/stress.mjs [baseUrl]   (dev server or `vite preview`)
 // Writes docs/qa/stress-browser-results.json. Exit code 1 if any scenario fails.
 import { chromium } from 'playwright-core';
+import { startPractice } from './lib.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:5173/';
@@ -288,7 +289,7 @@ await scenario('ST-G04', 'Number keys do not change the answer behind the open E
   const ctx = await ctxWith();
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   // Find a choice question (skip typed ones).
   for (let i = 0; i < 7; i++) {
     await page.locator('form.question').waitFor();
@@ -330,7 +331,7 @@ await scenario('ST-G06', 'Reduced motion: full practice dive completes, descent 
   const ctx = await ctxWith({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   for (let i = 0; i < 7; i++) {
     await page.locator('form.question').waitFor({ timeout: 2000 });
     const q = await qinfo(page);
@@ -349,7 +350,7 @@ await scenario('ST-G07', 'Practice never touches Daily lock or streak', async ()
   const page = await ctx.newPage();
   await page.goto(BASE);
   const before = JSON.stringify((await store(page)) ?? null);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await skipToEnd(page);
   const after = await store(page);
   expect(!after || (!after.activeDaily && Object.keys(after.dailies).length === 0), `practice wrote daily state: ${JSON.stringify(after)} (before ${before})`);
@@ -368,7 +369,7 @@ await scenario('ST-A01', 'No horizontal overflow at 320/375/390/768/1440 portrai
       if (o > 0) bad.push(`${w}x${h} ${where} +${o}px`);
     };
     await check('landing');
-    await page.getByRole('button', { name: /Practice dive/ }).click();
+    await startPractice(page);
     await page.locator('form.question').waitFor();
     await check('question');
     await page.screenshot({ path: `${EVID}/A01-${w}x${h}-question.png` });
@@ -393,7 +394,7 @@ await scenario('ST-A02', 'Touch targets on primary controls are at least 44 CSS 
     for (const i of items) if (i.h < 44) small.push(`${where}: "${i.t}" ${i.h}px`);
   };
   await measure('landing');
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await page.locator('form.question').waitFor();
   await measure('question');
   expect(small.length === 0, small.join('; '));
@@ -426,12 +427,12 @@ await scenario('ST-A04', 'Clipboard denied: share shows manual copy fallback, no
   });
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await skipToEnd(page);
   await page.getByRole('button', { name: 'Share result' }).click();
   await page.locator('#share-text').waitFor();
   const v = await page.locator('#share-text').inputValue();
-  expect(/Deep Dive · Practice/.test(v) && /0 m/.test(v), `share text: ${v}`);
+  expect(/Deep Dive · Explorer · Mixed/.test(v) && /0 m/.test(v), `share text: ${v}`);
   expect(ctx.__errors.length === 0, `errors: ${ctx.__errors}`);
   await ctx.close();
 });
@@ -455,7 +456,7 @@ await scenario('ST-U01', 'Muted: zero audio nodes. Enabled: one cue per outcome;
   });
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await skipToEnd(page);
   const muted = await page.evaluate(() => ({ ...window.__audio }));
   expect(muted.contexts === 0 && muted.osc === 0, `audio created while muted: ${JSON.stringify(muted)}`);
@@ -477,7 +478,7 @@ await scenario('ST-R01', 'Canvas unavailable (getContext → null): game still f
   });
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await skipToEnd(page);
   expect(ctx.__errors.length === 0, `errors: ${ctx.__errors}`);
   await ctx.close();
@@ -487,9 +488,9 @@ await scenario('ST-R02', 'Network goes offline after load: a full dive still com
   const ctx = await ctxWith();
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).waitFor();
+  await page.getByRole('button', { name: 'Explorer', exact: true }).waitFor();
   await ctx.setOffline(true);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await skipToEnd(page);
   await page.getByRole('button', { name: 'Dive again' }).click();
   await page.locator('form.question').waitFor();
@@ -534,7 +535,7 @@ await scenario('ST-G08', 'Resize + Exit during a descent, then a new practice di
   const ctx = await ctxWith({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await page.locator('form.question').waitFor();
   const q = await qinfo(page);
   await pick(page, q, true);
@@ -544,7 +545,7 @@ await scenario('ST-G08', 'Resize + Exit during a descent, then a new practice di
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Exit' }).click();
   await page.getByRole('button', { name: 'Surface' }).click();
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await page.locator('form.question').waitFor({ timeout: 2000 });
   const pips = await page.locator('.pip-current').count();
   expect(pips === 1, 'new run did not start on a fresh round');

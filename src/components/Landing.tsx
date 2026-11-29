@@ -1,6 +1,15 @@
 import type { Ref } from 'react';
 import type { Settings } from '../game/storage';
+import type { PracticeMode } from '../game/types';
 import { PixelText } from './PixelText';
+
+export const MODE_INFO: Record<PracticeMode, { name: string; blurb: string; tag: string }> = {
+  explorer: { name: 'Explorer', blurb: 'Mixed questions at your own pace. Pick a difficulty.', tag: 'Untimed' },
+  focus: { name: 'Focus', blurb: 'Drill one skill: complexity, data structures, algorithms or problem solving.', tag: 'Timed or untimed' },
+  sprint: { name: 'Interview Sprint', blurb: 'Seven timed questions. Right and wrong stay hidden until the end.', tag: 'Timed · feedback at end' },
+  recovery: { name: 'Recovery', blurb: 'Revisit the skills you missed, plus questions due for review.', tag: 'Untimed' },
+};
+const MODE_ORDER: PracticeMode[] = ['explorer', 'focus', 'sprint', 'recovery'];
 
 export type DailyStatus =
   | { kind: 'new' }
@@ -17,11 +26,13 @@ interface Props {
   saveFailed: boolean;
   diverSlot: Ref<HTMLDivElement>;
   onDaily: () => void;
-  onPractice: () => void;
+  /** Why Recovery is unavailable, or null when it can start. */
+  recoveryBlocked: string | null;
+  onMode: (m: PracticeMode) => void;
   onSetting: (k: keyof Settings, v: boolean) => void;
 }
 
-export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, onDaily, onPractice, onSetting }: Props) {
+export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, recoveryBlocked, onDaily, onMode, onSetting }: Props) {
   const primary =
     daily.kind === 'new'
       ? 'Begin Dive'
@@ -64,10 +75,6 @@ export function Landing({ daily, dateKey, streak, settings, storageAvailable, no
           </p>
         )}
         {daily.kind === 'done' && <p className="note">You've done today's dive. A new one starts at 00:00 UTC.</p>}
-        <button type="button" className="btn btn-secondary" onClick={onPractice}>
-          Practice dive {settings.untimedPractice ? '(untimed)' : ''}
-        </button>
-
         <ul className="rules">
           <li>
             <b>7</b> rounds, easy → hard
@@ -80,10 +87,39 @@ export function Landing({ daily, dateKey, streak, settings, storageAvailable, no
           </li>
         </ul>
 
+        <h2 className="modes-title">Practice modes</h2>
+        <p className="note">Practice never changes your daily result or streak.</p>
+        <ul className="modes">
+          {MODE_ORDER.map((m) => {
+            const blocked = m === 'recovery' ? recoveryBlocked : null;
+            return (
+              <li key={m}>
+                <button
+                  type="button"
+                  className={`mode-card mode-${m}`}
+                  onClick={() => onMode(m)}
+                  disabled={!!blocked}
+                  aria-labelledby={`mode-${m}-name`}
+                  aria-describedby={`mode-${m}-tag mode-${m}-desc`}
+                >
+                  <span className="mode-name" id={`mode-${m}-name`}>
+                    {MODE_INFO[m].name}
+                  </span>
+                  <span className="mode-tag" id={`mode-${m}-tag`}>
+                    {MODE_INFO[m].tag}
+                  </span>
+                  <span className="mode-blurb" id={`mode-${m}-desc`}>
+                    {blocked ?? MODE_INFO[m].blurb}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
         <fieldset className="settings">
           <legend>Settings</legend>
           <Toggle label="Sound effects" checked={settings.sound} onChange={(v) => onSetting('sound', v)} />
-          <Toggle label="Untimed practice" checked={settings.untimedPractice} onChange={(v) => onSetting('untimedPractice', v)} />
           <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={(v) => onSetting('reduceMotion', v)} />
         </fieldset>
         {!storageAvailable && (
@@ -96,7 +132,7 @@ export function Landing({ daily, dateKey, streak, settings, storageAvailable, no
   );
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="toggle">
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />

@@ -10,7 +10,7 @@ const T0 = 1_000_000;
 
 function newRun(timed = true): Run {
   return createRun(
-    { id: 'run-1', mode: 'practice', dateKey: null, bankVersion: 1, questionIds: ids, timed, now: T0 },
+    { id: 'run-1', mode: 'explorer', dateKey: null, bankVersion: 1, questionIds: ids, timed, now: T0 },
     getQuestion,
   );
 }

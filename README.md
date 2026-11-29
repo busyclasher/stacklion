@@ -11,6 +11,15 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
+## Modes
+- **Daily**: the same seven questions for everyone on a UTC day. One graded attempt, streaks.
+- **Explorer**: mixed or single-difficulty practice. Untimed by default.
+- **Focus**: one of four skills (complexity, data structures, algorithms, problem solving) at any difficulty. Small filters become labelled short drills.
+- **Interview Sprint**: seven timed questions with no feedback until the results.
+- **Recovery**: missed skills, questions due for review and one transfer question. Unlocks after a miss.
+
+Rules and edge cases are in `DECISIONS.md`.
+
 ## Checks
 
 ```bash
@@ -21,6 +30,7 @@ npm run qa           # needs the dev server running and Google Chrome installed:
 npm run stress       # dev server: 23 adversarial browser scenarios (fake clocks, two tabs, storage faults, keyboard, a11y)
 npm run rehearsal    # production build via `npx vite preview --port 4173`: full demo script
 npm run perf         # production build: latency, per-frame work, memory growth
+npm run modes        # dev server: practice-mode browser checks (Explorer, Focus, Sprint, Recovery)
 ```
 
 Stress campaign results are in `docs/qa/stress-report.md`.

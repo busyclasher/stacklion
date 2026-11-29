@@ -1,4 +1,4 @@
-import { formatDepth, rankFor, totals } from './constants';
+import { formatDepth, rankFor, ROUNDS, totals } from './constants';
 import type { Outcome, RoundResult } from './types';
 
 const MARK: Record<Outcome, string> = { correct: '🟦', incorrect: '🟥', timeout: '⬛', skipped: '⬜' };
@@ -8,7 +8,7 @@ export function shareText(results: RoundResult[], label: string): string {
   return [
     `Deep Dive · ${label}`,
     results.map((r) => MARK[r.outcome]).join(''),
-    `${formatDepth(t.depth)} · ${rankFor(t.correct)} · ${t.correct}/7`,
+    [formatDepth(t.depth), results.length === ROUNDS ? rankFor(t.correct) : null, `${t.correct}/${results.length}`].filter(Boolean).join(' · '),
   ].join('\n');
 }
 

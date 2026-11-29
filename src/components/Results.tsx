@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { getQuestion, hasQuestion } from '../content/questions';
-import { formatDepth, rankFor, totals, zoneForDepth } from '../game/constants';
+import { formatDepth, rankFor, ROUNDS, totals, zoneForDepth } from '../game/constants';
+import type { Recommendation } from '../game/recommend';
 import { correctAnswerText, displayAnswer } from '../game/grading';
 import { copyText, shareText } from '../game/share';
 import type { Mode, Outcome, RoundResult } from '../game/types';
@@ -18,19 +19,24 @@ const OUTCOME: Record<Outcome, { icon: string; text: string }> = {
 interface Props {
   results: RoundResult[];
   mode: Mode;
-  dateKey: string | null;
+  /** e.g. "Daily 2026-11-29", "Focus · Complexity · Hard". */
+  label: string;
+  /** Extra line under the heading, e.g. the Recovery mix. */
+  detail?: string | null;
   streak: number;
   diverSlot: Ref<HTMLDivElement>;
-  onPractice: () => void;
+  recommendation: (Recommendation & { onClick: () => void }) | null;
+  /** Restart the same practice setup. Absent for Daily. */
+  onAgain?: () => void;
   onHome: () => void;
 }
 
-export function Results({ results, mode, dateKey, streak, diverSlot, onPractice, onHome }: Props) {
+export function Results({ results, mode, label, detail, streak, diverSlot, recommendation, onAgain, onHome }: Props) {
   const t = totals(results);
   const zone = zoneForDepth(t.depth);
-  const rank = rankFor(t.correct);
+  const full = results.length === ROUNDS;
+  const rank = full ? rankFor(t.correct) : `Short drill (${results.length})`;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
-  const label = mode === 'daily' && dateKey ? `Daily ${dateKey}` : 'Practice';
   const text = shareText(results, label);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -43,6 +49,8 @@ export function Results({ results, mode, dateKey, streak, diverSlot, onPractice,
       </div>
       <section className="panel results" aria-labelledby="res-title">
         <p className="res-kicker">{label} complete</p>
+        {mode === 'sprint' && <p className="note">Sprint over. Here is how every answer was graded.</p>}
+        {detail && <p className="note">{detail}</p>}
         <h2 id="res-title" ref={heading} tabIndex={-1} className="res-depth">
           <span className="sr-only">
             You reached {formatDepth(t.depth)}, {zone.name}. Rank: {rank}.
@@ -63,7 +71,9 @@ export function Results({ results, mode, dateKey, streak, diverSlot, onPractice,
           </div>
           <div className="stat">
             <span className="stat-k">Correct</span>
-            <span className="stat-v">{t.correct} / 7</span>
+            <span className="stat-v">
+              {t.correct} / {results.length}
+            </span>
           </div>
           {mode === 'daily' && streak > 0 && (
             <div className="stat">
@@ -81,9 +91,11 @@ export function Results({ results, mode, dateKey, streak, diverSlot, onPractice,
           >
             {copyState === 'copied' ? 'Copied!' : 'Share result'}
           </button>
-          <button type="button" className="btn btn-secondary" onClick={onPractice}>
-            {mode === 'daily' ? 'Practice dive' : 'Dive again'}
-          </button>
+          {onAgain && (
+            <button type="button" className="btn btn-secondary" onClick={onAgain}>
+              Dive again
+            </button>
+          )}
           <button type="button" className="btn btn-ghost" onClick={onHome}>
             Surface
           </button>
@@ -95,6 +107,16 @@ export function Results({ results, mode, dateKey, streak, diverSlot, onPractice,
           <div className="manual-copy">
             <label htmlFor="share-text">The clipboard is blocked here. Select the text and copy it yourself:</label>
             <textarea id="share-text" readOnly value={text} rows={3} onFocus={(e) => e.currentTarget.select()} />
+          </div>
+        )}
+
+        {recommendation && (
+          <div className="recommend">
+            <p className="recommend-k">Suggested next</p>
+            <p className="recommend-reason">{recommendation.reason}</p>
+            <button type="button" className="btn btn-primary" onClick={recommendation.onClick}>
+              {recommendation.title} →
+            </button>
           </div>
         )}
 

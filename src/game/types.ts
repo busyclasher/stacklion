@@ -51,7 +51,9 @@ export interface RoundResult {
   elapsedMs: number;
 }
 
-export type Mode = 'daily' | 'practice';
+/** Daily is the shared challenge. The others are practice modes and never touch Daily state. */
+export type Mode = 'daily' | 'explorer' | 'focus' | 'sprint' | 'recovery';
+export type PracticeMode = Exclude<Mode, 'daily'>;
 
 export type RunPhase = 'question' | 'feedback' | 'descending' | 'results';
 
@@ -61,6 +63,7 @@ export interface Run {
   /** UTC date key, daily runs only. */
   dateKey: string | null;
   bankVersion: number;
+  /** 7 for a normal dive. A Focus drill on a small filter may be shorter (1–7). */
   questionIds: string[];
   timed: boolean;
   phase: RunPhase;

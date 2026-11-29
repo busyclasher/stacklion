@@ -1,7 +1,7 @@
 {
   "url": "http://127.0.0.1:4173/",
   "steps": [
-    "clean profile: landing shows Begin Dive, Practice, settings",
+    "clean profile: landing shows Begin Dive, four practice modes (Recovery locked), settings",
     "settings: sound toggle works both ways",
     "round 1 correct → +100 XP, descent",
     "round 2 wrong → no descent",
@@ -11,7 +11,8 @@
     "results: 4/7, 400 XP, 4,000 m, Reef Explorer (matches 4 correct)",
     "dive log: round review expands with explanation",
     "share: copied or manual fallback shown",
-    "practice from results → exit → home",
+    "results → recommended Recovery → setup shows mix → start → exit → home",
+    "Interview Sprint: no grade shown until results, then 7/7 revealed",
     "returning profile: Daily locked → View Today's Dive shows the saved 4,000 m result",
     "next UTC day: new Daily offered, 1-day streak shown"
   ],

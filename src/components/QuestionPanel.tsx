@@ -14,12 +14,13 @@ export const TOPIC_LABEL: Record<Topic, string> = {
 interface Props {
   question: Question;
   roundIndex: number;
+  total: number;
   onSubmit: (answer: string) => void;
   onSkip: () => void;
   onSelect: () => void;
 }
 
-export function QuestionPanel({ question: q, roundIndex, onSubmit, onSkip, onSelect }: Props) {
+export function QuestionPanel({ question: q, roundIndex, total, onSubmit, onSkip, onSelect }: Props) {
   const [choice, setChoice] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [locked, setLocked] = useState(false);
@@ -64,7 +65,7 @@ export function QuestionPanel({ question: q, roundIndex, onSubmit, onSkip, onSel
   return (
     <form className="panel question" onSubmit={submit} aria-labelledby={promptId}>
       <div className="q-meta">
-        <span>Round {roundIndex + 1} / 7</span>
+        <span>Round {roundIndex + 1} / {total}</span>
         <span className={`diff diff-${q.difficulty}`}>{q.difficulty}</span>
         <span>{TOPIC_LABEL[q.topic]}</span>
       </div>

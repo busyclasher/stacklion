@@ -12,7 +12,8 @@
     "qa": "node scripts/qa.mjs",
     "stress": "node scripts/stress.mjs",
     "perf": "node scripts/perf.mjs",
-    "rehearsal": "node scripts/rehearsal.mjs"
+    "rehearsal": "node scripts/rehearsal.mjs",
+    "modes": "node scripts/modes.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

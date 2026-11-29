@@ -108,6 +108,49 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
 .mono { font-family: var(--mono); }
 .ok { color: var(--good); }
 
+/* ── practice modes ── */
+.modes-title { margin: 0.6rem 0 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+.modes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.mode-card {
+  width: 100%; height: 100%; min-height: 44px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+  display: grid; gap: 0.2rem; align-content: start; padding: 0.6rem 0.7rem;
+  background: #10273f; border: 3px solid var(--line-dark); box-shadow: inset 0 0 0 2px var(--line), inset 0 -4px 0 2px rgba(0, 0, 0, 0.25);
+}
+.mode-card:hover:not(:disabled) { background: #153352; }
+.mode-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.mode-card:disabled { cursor: not-allowed; opacity: 0.75; background: #0b1c2e; }
+.mode-name { font-weight: 900; font-size: 0.95rem; }
+.mode-tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--turq); }
+.mode-sprint .mode-tag { color: var(--gold); }
+.mode-card:disabled .mode-tag { color: var(--ink-mute); }
+.mode-blurb { font-size: 0.8rem; color: var(--ink-dim); line-height: 1.35; }
+
+.setup { width: min(100%, 36rem); }
+.setup-title { margin: 0.2rem 0 0; font-size: 1.6rem; outline: none; }
+.setup-blurb { margin: 0.3rem 0 0.6rem; color: var(--ink-dim); }
+.seg { border: 0; margin: 0.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.seg legend { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 0.35rem; padding: 0; }
+.seg-opt {
+  position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0 0.75rem; cursor: pointer;
+  background: #10273f; border: 2px solid var(--line); font-weight: 700; font-size: 0.9rem;
+}
+.seg-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-opt.on { background: var(--turq); color: var(--turq-ink); border-color: var(--turq-dark); }
+.seg-opt:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.seg-opt.empty { color: var(--ink-mute); }
+.seg-count { font-size: 0.75rem; font-weight: 800; padding: 0 0.3rem; background: rgba(0, 0, 0, 0.25); }
+.setup-timed { margin-top: 0.8rem; padding: 0.15rem 0.75rem; }
+.recovery-mix { margin-top: 0.4rem; }
+.recovery-mix p { margin: 0 0 0.3rem; color: var(--ink-dim); font-size: 0.9rem; }
+.recovery-mix b { color: var(--ink); }
+
+.recommend { margin-top: 1.1rem; padding: 0.75rem 0.85rem; border: 2px solid var(--turq-dark); background: rgba(52, 227, 203, 0.08); }
+.recommend-k { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--turq); }
+.recommend-reason { margin: 0.3rem 0 0.6rem; color: var(--ink-dim); font-size: 0.9rem; }
+
+.hud-mode { font-weight: 900; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; }
+.sprint-status { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--ink-dim); }
+
 /* ── landing ── */
 .landing {
   min-height: 100dvh;
@@ -157,6 +200,7 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
 .pip-incorrect { background: #6b2b33; box-shadow: inset 0 0 0 4px #6b2b33, inset 0 0 0 8px #ff8a7a; }
 .pip-timeout { background: #2b3a4d; box-shadow: inset 0 0 0 5px #2b3a4d, inset 0 0 0 8px #8aa0b8; }
 .pip-skipped { background: #1a2c40; }
+.pip-answered { background: #8fb0cf; box-shadow: inset 0 -3px 0 #4f6d8c; }
 @keyframes blink { 50% { box-shadow: inset 0 0 0 2px #10263d; } }
 .hud-xp { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
 .xp-pearl { width: 10px; height: 10px; background: #fff2c2; box-shadow: 0 0 0 2px var(--gold-dark); }
@@ -331,6 +375,7 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
 }
 
 @media (max-width: 360px) {
+  .modes { grid-template-columns: 1fr; }
   .pip { width: 12px; height: 12px; }
   .pips { gap: 3px; }
   .hud-row { gap: 0.5rem; }

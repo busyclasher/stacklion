@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { DEPTH_PER_CORRECT, formatDepth, ROUNDS, XP_PER_CORRECT } from '../game/constants';
+import { DEPTH_PER_CORRECT, formatDepth, XP_PER_CORRECT } from '../game/constants';
 import { correctAnswerText, displayAnswer } from '../game/grading';
 import type { Question, RoundResult } from '../game/types';
 import { CodeBlock } from './CodeBlock';
@@ -15,16 +15,17 @@ interface Props {
   question: Question;
   result: RoundResult;
   roundIndex: number;
+  total: number;
   onContinue: () => void;
 }
 
-export function FeedbackPanel({ question: q, result, roundIndex, onContinue }: Props) {
+export function FeedbackPanel({ question: q, result, roundIndex, total, onContinue }: Props) {
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     btn.current?.focus({ preventScroll: true });
   }, [result]);
 
-  const last = roundIndex >= ROUNDS - 1;
+  const last = roundIndex >= total - 1;
   const good = result.outcome === 'correct';
   const label = last ? 'See results' : good ? 'Dive deeper' : 'Next question';
   const correct = correctAnswerText(q);

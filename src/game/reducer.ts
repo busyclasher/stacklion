@@ -25,10 +25,14 @@ function deadlineFor(q: Question, timed: boolean, now: number): number | null {
   return timed ? now + q.timeLimitSec * 1000 : null;
 }
 
+/** Interview Sprint hides correctness until the results screen. */
+export const isDeferred = (run: Pick<Run, 'mode'>) => run.mode === 'sprint';
+
 /** A new run starts on round 1. The first prompt is interactive straight away, so its timer starts now. */
 export function createRun(o: NewRunOptions, lookup: QuestionLookup): Run {
-  if (o.questionIds.length !== ROUNDS) throw new Error(`A dive needs ${ROUNDS} questions`);
-  if (new Set(o.questionIds).size !== ROUNDS) throw new Error('Dive questions must be unique');
+  const n = o.questionIds.length;
+  if (o.mode === 'daily' ? n !== ROUNDS : n < 1 || n > ROUNDS) throw new Error(`A dive needs ${o.mode === 'daily' ? ROUNDS : `1–${ROUNDS}`} questions`);
+  if (new Set(o.questionIds).size !== n) throw new Error('Dive questions must be unique');
   const first = lookup(o.questionIds[0]);
   return {
     id: o.id,
@@ -62,6 +66,21 @@ function record(run: Run, outcome: Outcome, answer: string | null, now: number, 
   };
 }
 
+/** Leave the feedback state: to results after the last round, else to the next round. */
+function advance(run: Run, now: number, lookup: QuestionLookup): Run {
+  if (run.roundIndex >= run.questionIds.length - 1) {
+    return { ...run, phase: 'results', roundStartedAt: null, deadline: null, completedAt: now };
+  }
+  const next = run.roundIndex + 1;
+  if (run.results[run.roundIndex]?.outcome === 'correct' && !isDeferred(run)) {
+    // Depth changed: hold the timer until the descent ends.
+    return { ...run, phase: 'descending', roundIndex: next, roundStartedAt: null, deadline: null };
+  }
+  // No descent after a miss (or in a Sprint), so the next prompt is interactive straight away.
+  const q = lookup(run.questionIds[next]);
+  return { ...run, phase: 'question', roundIndex: next, roundStartedAt: now, deadline: deadlineFor(q, run.timed, now) };
+}
+
 /**
  * Pure state transition. An action from another run or round, or from the wrong phase,
  * returns the same object reference, so stale timers and double submits do nothing.
@@ -75,41 +94,29 @@ export function reduceRun(run: Run, action: RunAction, lookup: QuestionLookup): 
     case 'timeout': {
       // Question -> feedback is the only transition that grades.
       if (run.phase !== 'question' || run.results.length !== run.roundIndex) return run;
+      let graded: Run;
       if (action.type === 'timeout') {
         // A timeout only counts once the deadline has really passed.
         if (!isExpired(run, action.now)) return run;
-        return record(run, 'timeout', null, action.now, lookup);
+        graded = record(run, 'timeout', null, action.now, lookup);
+      } else if (isExpired(run, action.now)) {
+        // At or after the deadline, every submission is a timeout.
+        graded = record(run, 'timeout', null, action.now, lookup);
+      } else if (action.type === 'skip') {
+        graded = record(run, 'skipped', null, action.now, lookup);
+      } else {
+        const q = lookup(run.questionIds[run.roundIndex]);
+        const outcome: Outcome = gradeAnswer(q, action.answer) ? 'correct' : 'incorrect';
+        graded = record(run, outcome, action.answer, action.now, lookup);
       }
-      // At or after the deadline, every submission is a timeout.
-      if (isExpired(run, action.now)) return record(run, 'timeout', null, action.now, lookup);
-      if (action.type === 'skip') return record(run, 'skipped', null, action.now, lookup);
-      const q = lookup(run.questionIds[run.roundIndex]);
-      const outcome: Outcome = gradeAnswer(q, action.answer) ? 'correct' : 'incorrect';
-      return record(run, outcome, action.answer, action.now, lookup);
+      // Sprint: no feedback screen and no descent, so nothing reveals the grade before results.
+      return isDeferred(run) ? advance(graded, action.now, lookup) : graded;
     }
 
     case 'continue': {
       if (run.phase !== 'feedback') return run;
-      const last = run.results[run.roundIndex];
-      if (run.roundIndex >= ROUNDS - 1) {
-        return { ...run, phase: 'results', roundStartedAt: null, deadline: null, completedAt: action.now };
-      }
-      const next = run.roundIndex + 1;
-      if (last?.outcome === 'correct') {
-        // Depth changed: hold the timer until the descent ends.
-        return { ...run, phase: 'descending', roundIndex: next, roundStartedAt: null, deadline: null };
-      }
-      // No descent after a miss, so the next prompt is interactive straight away.
-      const q = lookup(run.questionIds[next]);
-      return {
-        ...run,
-        phase: 'question',
-        roundIndex: next,
-        roundStartedAt: action.now,
-        deadline: deadlineFor(q, run.timed, action.now),
-      };
+      return advance(run, action.now, lookup);
     }
-
     case 'beginRound': {
       if (run.phase !== 'descending') return run;
       const q = lookup(run.questionIds[run.roundIndex]);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatDepth, ROUNDS, ZONES, zoneForDepth } from '../game/constants';
+import { formatDepth, ZONES, zoneForDepth } from '../game/constants';
 import type { Outcome, RoundResult } from '../game/types';
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
@@ -9,16 +9,17 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
   timeout: 'out of oxygen',
 };
 
-export function RoundPips({ results, current }: { results: RoundResult[]; current: number }) {
+/** `neutral` (Interview Sprint) shows answered rounds without their outcome. */
+export function RoundPips({ results, current, total, neutral = false }: { results: RoundResult[]; current: number; total: number; neutral?: boolean }) {
   return (
-    <ol className="pips" aria-label={`Round ${Math.min(current + 1, ROUNDS)} of ${ROUNDS}`}>
-      {Array.from({ length: ROUNDS }, (_, i) => {
+    <ol className="pips" aria-label={`Round ${Math.min(current + 1, total)} of ${total}`}>
+      {Array.from({ length: total }, (_, i) => {
         const r = results[i];
-        const state = r ? r.outcome : i === current ? 'current' : 'upcoming';
+        const state = r ? (neutral ? 'answered' : r.outcome) : i === current ? 'current' : 'upcoming';
         return (
           <li key={i} className={`pip pip-${state}`}>
             <span className="sr-only">
-              Round {i + 1}: {r ? OUTCOME_LABEL[r.outcome] : i === current ? 'current' : 'upcoming'}
+              Round {i + 1}: {r ? (neutral ? 'answered' : OUTCOME_LABEL[r.outcome]) : i === current ? 'current' : 'upcoming'}
             </span>
           </li>
         );

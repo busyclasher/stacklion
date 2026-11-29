@@ -37,7 +37,7 @@ describe('parseSave', () => {
       dailies: { ...save.dailies, '2026-11-26': { dateKey: '2026-11-26', results: 'bad' } },
     });
     const parsed = parseSave(raw);
-    expect(parsed.settings).toEqual({ sound: true, untimedPractice: false, reduceMotion: true });
+    expect(parsed.settings).toEqual({ sound: true, reduceMotion: true });
     expect(parsed.activeDaily).toBeNull();
     expect(Object.keys(parsed.dailies)).toEqual(['2026-11-27']);
   });
@@ -110,7 +110,7 @@ describe('ST-P04 mergeForWrite: completed dailies are never erased by a stale wr
   });
   it('keeps the writer’s settings and unrelated records', () => {
     const stored = withCompletedDaily(emptySave(), finishedDaily('2026-11-27'));
-    const next = withCompletedDaily({ ...emptySave(), settings: { sound: true, untimedPractice: true, reduceMotion: false } }, finishedDaily('2026-11-28'));
+    const next = withCompletedDaily({ ...emptySave(), settings: { sound: true, reduceMotion: false } }, finishedDaily('2026-11-28'));
     const m = mergeForWrite(stored, next);
     expect(Object.keys(m.dailies).sort()).toEqual(['2026-11-27', '2026-11-28']);
     expect(m.settings.sound).toBe(true);
@@ -138,7 +138,7 @@ describe('ST-P03/P04 detectDailyConflict', () => {
     expect(detectDailyConflict({ ...emptySave(), activeDaily: advanced }, r)).toBe('advanced-elsewhere');
   });
   it('practice runs never conflict', () => {
-    const p = { ...mk('a'), mode: 'practice' as const, dateKey: null };
+    const p = { ...mk('a'), mode: 'explorer' as const, dateKey: null };
     expect(detectDailyConflict({ ...emptySave(), activeDaily: mk('b') }, p)).toBeNull();
   });
 });

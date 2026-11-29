@@ -1,0 +1,51 @@
+{
+  "url": "http://127.0.0.1:4173/",
+  "browser": "Chrome headless (playwright-core)",
+  "results": [
+    {
+      "id": "MD-01",
+      "title": "Landing shows Daily plus four practice modes; Recovery honestly locked on a clean profile",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-02",
+      "title": "Desktop landing layout",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-03",
+      "title": "Explorer defaults untimed, mixed; full dive completes; Dive again restarts same setup; Daily untouched",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-04",
+      "title": "Focus: skill × difficulty counts shown; a small filter offers an honest short drill that completes",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-05",
+      "title": "Interview Sprint hides correctness until results (HUD, pips, live text, panels, scene); then reveals",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-06",
+      "title": "Recovery unlocks after a miss, discloses its mix, and starts 7 unique questions; old miss comes back next UTC day",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-07",
+      "title": "Back and Exit return home from every mode without dead ends",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-08",
+      "title": "Keyboard only: open Focus, pick a skill with arrows, start, answer",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-09",
+      "title": "Daily still works next to modes and Sprint stays out of the Daily streak",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { ROUNDS } from './constants';
-import type { Outcome, Run, RoundResult } from './types';
+import { MAX_HISTORY, mergeHistory, attemptsFor, type Attempt } from './history';
+import type { Mode, Outcome, Run, RoundResult } from './types';
 
 export const STORAGE_KEY = 'deepdive:v1';
 const SAVE_VERSION = 1;
@@ -7,7 +8,6 @@ const MAX_DAILIES = 60;
 
 export interface Settings {
   sound: boolean;
-  untimedPractice: boolean;
   reduceMotion: boolean;
 }
 
@@ -24,16 +24,19 @@ export interface SaveData {
   settings: Settings;
   activeDaily: Run | null;
   dailies: Record<string, DailyRecord>;
+  /** Graded rounds from completed runs in every mode (newest MAX_HISTORY). */
+  history: Attempt[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: false, untimedPractice: false, reduceMotion: false };
+export const DEFAULT_SETTINGS: Settings = { sound: false, reduceMotion: false };
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {} };
+  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [] };
 }
 
 // ---------- validation guards ----------
 const OUTCOMES: readonly Outcome[] = ['correct', 'incorrect', 'skipped', 'timeout'];
+const MODES: readonly Mode[] = ['daily', 'explorer', 'focus', 'sprint', 'recovery'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isNumOrNull = (v: unknown) => v === null || isNum(v);
@@ -51,17 +54,19 @@ function isResult(v: unknown): v is RoundResult {
 }
 
 function isResults(v: unknown, ids: string[]): v is RoundResult[] {
-  return Array.isArray(v) && v.length <= ROUNDS && v.every((r, i) => isResult(r) && r.questionId === ids[i]);
+  return Array.isArray(v) && v.length <= ids.length && v.every((r, i) => isResult(r) && r.questionId === ids[i]);
 }
 
 export function isRun(v: unknown): v is Run {
   if (!isObj(v)) return false;
-  if (typeof v.id !== 'string' || (v.mode !== 'daily' && v.mode !== 'practice')) return false;
+  if (typeof v.id !== 'string' || !MODES.includes(v.mode as Mode)) return false;
   if (!(v.dateKey === null || isDateKey(v.dateKey)) || !isNum(v.bankVersion)) return false;
-  if (!isStrArr(v.questionIds) || v.questionIds.length !== ROUNDS || new Set(v.questionIds).size !== ROUNDS) return false;
+  if (!isStrArr(v.questionIds)) return false;
+  const len = v.questionIds.length;
+  if ((v.mode === 'daily' ? len !== ROUNDS : len < 1 || len > ROUNDS) || new Set(v.questionIds).size !== len) return false;
   if (typeof v.timed !== 'boolean') return false;
   if (!['question', 'feedback', 'descending', 'results'].includes(v.phase as string)) return false;
-  if (!isNum(v.roundIndex) || v.roundIndex < 0 || v.roundIndex >= ROUNDS || !Number.isInteger(v.roundIndex)) return false;
+  if (!isNum(v.roundIndex) || v.roundIndex < 0 || v.roundIndex >= len || !Number.isInteger(v.roundIndex)) return false;
   if (!isNumOrNull(v.roundStartedAt) || !isNumOrNull(v.deadline) || !isNumOrNull(v.completedAt)) return false;
   if (!isResults(v.results, v.questionIds)) return false;
   // Phase and result count must agree.
@@ -69,9 +74,13 @@ export function isRun(v: unknown): v is Run {
   const ri = v.roundIndex;
   if ((v.phase === 'question' || v.phase === 'descending') && n !== ri) return false;
   if (v.phase === 'feedback' && n !== ri + 1) return false;
-  if (v.phase === 'results' && n !== ROUNDS) return false;
+  if (v.phase === 'results' && n !== len) return false;
   if (v.timed && v.phase === 'question' && v.deadline === null) return false;
   return true;
+}
+
+function isAttempt(v: unknown): v is Attempt {
+  return isObj(v) && typeof v.k === 'string' && typeof v.q === 'string' && OUTCOMES.includes(v.o as Outcome) && isNum(v.at);
 }
 
 function isDailyRecord(v: unknown, key: string): v is DailyRecord {
@@ -112,7 +121,18 @@ export function parseSave(raw: string | null): SaveData {
       if (isDailyRecord(rec, k)) save.dailies[k] = rec;
     }
   }
+  if (Array.isArray(data.history)) {
+    const valid = data.history.filter(isAttempt);
+    save.history = mergeHistory(valid.slice(Math.max(0, valid.length - MAX_HISTORY)), []);
+  }
   return save;
+}
+
+/** Log a completed run's rounds to history (any mode). Idempotent. */
+export function withRunHistory(save: SaveData, run: Run): SaveData {
+  const add = attemptsFor(run);
+  if (!add.length || save.history.some((a) => a.k === add[0].k)) return save;
+  return { ...save, history: mergeHistory(save.history, add) };
 }
 
 /** Store a completed daily. Saving the same run twice changes nothing. */
@@ -184,7 +204,7 @@ export function mergeForWrite(stored: SaveData, next: SaveData): SaveData {
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX_DAILIES))) delete dailies[k];
   const a = next.activeDaily;
   const activeDaily = a && a.dateKey && dailies[a.dateKey] ? null : a;
-  return { ...next, dailies, activeDaily };
+  return { ...next, dailies, activeDaily, history: mergeHistory(stored.history, next.history) };
 }
 
 export type DailyConflict = 'completed-elsewhere' | 'replaced-elsewhere' | 'advanced-elsewhere' | null;

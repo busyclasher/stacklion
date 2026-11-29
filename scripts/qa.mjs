@@ -1,6 +1,7 @@
 // Browser QA: drives the system Chrome via playwright-core against a running dev server.
 // Usage: npm run dev (in another shell), then: node scripts/qa.mjs [baseUrl]
 import { chromium } from 'playwright-core';
+import { startPractice } from './lib.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:5173/';
@@ -65,7 +66,7 @@ for (const [w, h] of VIEWPORTS) {
   await page.screenshot({ path: `${OUT}/${w}x${h}-landing.png` });
   const hScroll = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   if (hScroll) errors.push(`[${w}x${h}] horizontal scroll on landing`);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   await playDive(page, ['c', 'c', 'c', 'w', 'c', 'skip', 'c'], `${w}x${h}`);
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${OUT}/${w}x${h}-results.png` });
@@ -81,7 +82,7 @@ for (const [w, h] of VIEWPORTS) {
 {
   const { ctx, page } = await newPage(1440, 900);
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).click();
+  await startPractice(page);
   for (let i = 0; i < 7; i++) {
     await page.locator('form.question').waitFor();
     await page.waitForTimeout(900);
@@ -133,7 +134,9 @@ for (const [w, h] of VIEWPORTS) {
 {
   const { ctx, page } = await newPage(1440, 900);
   await page.goto(BASE);
-  await page.getByRole('button', { name: /Practice dive/ }).focus();
+  await page.getByRole('button', { name: 'Explorer', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Start dive' }).focus();
   await page.keyboard.press('Enter');
   await page.locator('form.question').waitFor();
   const isChoice = (await page.locator('.choices').count()) > 0;
