@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
-import { getQuestion } from '../content/questions';
+import { getQuestion, hasQuestion } from '../content/questions';
 import { formatDepth, rankFor, totals, zoneForDepth } from '../game/constants';
 import { correctAnswerText, displayAnswer } from '../game/grading';
 import { copyText, shareText } from '../game/share';
@@ -101,8 +101,26 @@ export function Results({ results, mode, dateKey, streak, diverSlot, onPractice,
         <h3 className="review-title">Dive log</h3>
         <ol className="review">
           {results.map((r, i) => {
-            const q = getQuestion(r.questionId);
             const o = OUTCOME[r.outcome];
+            if (!hasQuestion(r.questionId)) {
+              // History is kept even after a question is retired from the bank.
+              return (
+                <li key={r.questionId} className={`review-item ri-${r.outcome}`}>
+                  <div className="ri-retired">
+                    <span className="ri-icon" aria-hidden="true">
+                      {o.icon}
+                    </span>
+                    <span className="ri-main">
+                      <span className="ri-top">
+                        Round {i + 1} · <span className="ri-outcome">{o.text}</span>
+                      </span>
+                      <span className="ri-prompt">This question has been retired from the bank.</span>
+                    </span>
+                  </div>
+                </li>
+              );
+            }
+            const q = getQuestion(r.questionId);
             return (
               <li key={r.questionId} className={`review-item ri-${r.outcome}`}>
                 <details>

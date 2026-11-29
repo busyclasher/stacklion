@@ -173,13 +173,45 @@ export function loadSave(): { save: SaveData; available: boolean } {
   }
 }
 
-export function writeSave(save: SaveData): boolean {
+/**
+ * Combine what this tab wants to write with what is already stored, since another tab may
+ * have written in the meantime. Completed dailies are immutable: a stored record always wins
+ * and is never dropped. An active daily whose date is already completed is discarded.
+ */
+export function mergeForWrite(stored: SaveData, next: SaveData): SaveData {
+  const dailies: Record<string, DailyRecord> = { ...next.dailies, ...stored.dailies };
+  const keys = Object.keys(dailies).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_DAILIES))) delete dailies[k];
+  const a = next.activeDaily;
+  const activeDaily = a && a.dateKey && dailies[a.dateKey] ? null : a;
+  return { ...next, dailies, activeDaily };
+}
+
+export type DailyConflict = 'completed-elsewhere' | 'replaced-elsewhere' | 'advanced-elsewhere' | null;
+
+/**
+ * Has another tab moved this daily run on? Call this before applying a transition to an
+ * unfinished daily run. localStorage is not transactional, so this detects conflicts
+ * after the fact. It does not lock anything.
+ */
+export function detectDailyConflict(stored: SaveData, run: Run): DailyConflict {
+  if (run.mode !== 'daily' || !run.dateKey || run.phase === 'results') return null;
+  if (stored.dailies[run.dateKey]) return 'completed-elsewhere';
+  const a = stored.activeDaily;
+  if (a && a.id !== run.id) return 'replaced-elsewhere';
+  if (a && a.results.length > run.results.length) return 'advanced-elsewhere';
+  return null;
+}
+
+/** Re-read storage, merge and write. ok=false means the write failed (quota, denied). */
+export function writeSave(save: SaveData): { ok: boolean; merged: SaveData } {
   const s = safeStorage();
-  if (!s) return false;
+  if (!s) return { ok: false, merged: save };
   try {
-    s.setItem(STORAGE_KEY, JSON.stringify(save));
-    return true;
+    const merged = mergeForWrite(parseSave(s.getItem(STORAGE_KEY)), save);
+    s.setItem(STORAGE_KEY, JSON.stringify(merged));
+    return { ok: true, merged };
   } catch {
-    return false;
+    return { ok: false, merged: save };
   }
 }

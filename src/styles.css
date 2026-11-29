@@ -94,7 +94,7 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
 .btn-secondary { background: #173a5c; }
 .btn-ghost { background: transparent; border-color: var(--line); box-shadow: none; color: var(--ink-dim); }
 .btn-big { min-height: 60px; font-size: 1.2rem; width: 100%; }
-.btn-icon { min-height: 40px; padding: 0.35rem 0.8rem; font-size: 0.85rem; background: rgba(5, 15, 28, 0.85); border-color: var(--line); }
+.btn-icon { min-height: 44px; padding: 0.35rem 0.8rem; font-size: 0.85rem; background: rgba(5, 15, 28, 0.85); border-color: var(--line); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
 
 .chip {
@@ -132,7 +132,7 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
 .rules b { color: var(--ink); }
 .settings { border: 2px solid var(--line); margin: 0.25rem 0 0; padding: 0.5rem 0.75rem 0.65rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
 .settings legend { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); padding: 0 0.3rem; }
-.toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; min-height: 36px; }
+.toggle { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; min-height: 44px; }
 .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .toggle-ui { width: 34px; height: 18px; background: #1b3550; border: 2px solid var(--line-dark); position: relative; flex: none; }
 .toggle-ui::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--ink-mute); transition: left 120ms; }
@@ -336,3 +336,6 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
   .hud-row { gap: 0.5rem; }
 }
 .hud-xp { white-space: nowrap; }
+
+.save-banner { margin: 0; padding: 0.5rem 1rem; background: #3a2a06; color: var(--gold); font-size: 0.85rem; font-weight: 700; border-bottom: 2px solid var(--gold-dark); }
+.ri-retired { display: flex; gap: 0.65rem; padding: 0.55rem 0.7rem; background: #0f2236; border: 2px solid #1b3a58; }

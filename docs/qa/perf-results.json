@@ -1,0 +1,210 @@
+{
+  "url": "http://127.0.0.1:4173/",
+  "env": {
+    "cpu": "Apple M1",
+    "memGB": 8,
+    "chrome": "Google Chrome 158.0.8127.37",
+    "mode": "headless, localhost vite preview (production build), viewport 1440x900 unless noted"
+  },
+  "startup": {
+    "cold": [
+      {
+        "dcl": 93.2,
+        "load": 93.4,
+        "fcp": null,
+        "transferKB": 1,
+        "buttonVisibleMs": 276
+      },
+      {
+        "dcl": 32.7,
+        "load": 32.8,
+        "fcp": null,
+        "transferKB": 1,
+        "buttonVisibleMs": 142
+      },
+      {
+        "dcl": 30.5,
+        "load": 30.6,
+        "fcp": null,
+        "transferKB": 1,
+        "buttonVisibleMs": 140
+      }
+    ],
+    "warm": [
+      {
+        "dcl": 11.2,
+        "load": 11.4,
+        "fcp": 100,
+        "transferKB": 0.3,
+        "buttonVisibleMs": 107
+      },
+      {
+        "dcl": 7.8,
+        "load": 8,
+        "fcp": null,
+        "transferKB": 0.3,
+        "buttonVisibleMs": 101
+      },
+      {
+        "dcl": 7.8,
+        "load": 8,
+        "fcp": null,
+        "transferKB": 0.3,
+        "buttonVisibleMs": 100
+      }
+    ]
+  },
+  "latency": {
+    "cpu1x": {
+      "n": 21,
+      "p50": 27.2,
+      "p95": 29.6,
+      "max": 30.3
+    },
+    "cpu4x": {
+      "n": 21,
+      "p50": 25.8,
+      "p95": 27.7,
+      "max": 28.1
+    }
+  },
+  "descentFrames": {
+    "cpu1x": {
+      "frameIntervalDuringDescent": {
+        "n": 432,
+        "p50": 33.3,
+        "p95": 33.4,
+        "max": 33.5
+      },
+      "frameIntervalOverall": {
+        "n": 634,
+        "p50": 33.3,
+        "p95": 33.4,
+        "max": 66.6
+      },
+      "appRafWorkPerFrameDuringDescent": {
+        "n": 432,
+        "p50": 0.5,
+        "p95": 0.8,
+        "max": 1.8
+      },
+      "appRafWorkPerFrameOverall": {
+        "n": 635,
+        "p50": 0.4,
+        "p95": 0.8,
+        "max": 2.7
+      },
+      "longAnimationFrames": 2,
+      "longestLoAF": [
+        {
+          "start": 11.699999988079071,
+          "dur": 107.80000001192093,
+          "scripts": [
+            "http://127.0.0.1:4173/assets/index-C8wfy9-7.js:9",
+            "MessagePort.onmessage:88"
+          ]
+        },
+        {
+          "start": 198.10000002384186,
+          "dur": 90.89999997615814,
+          "scripts": [
+            "DIV#root.onclick:36"
+          ]
+        }
+      ],
+      "descents": 18
+    },
+    "cpu4x": {
+      "frameIntervalDuringDescent": {
+        "n": 432,
+        "p50": 33.3,
+        "p95": 33.4,
+        "max": 33.5
+      },
+      "frameIntervalOverall": {
+        "n": 631,
+        "p50": 33.3,
+        "p95": 33.4,
+        "max": 333.2
+      },
+      "appRafWorkPerFrameDuringDescent": {
+        "n": 432,
+        "p50": 0.7,
+        "p95": 1.3,
+        "max": 2.8
+      },
+      "appRafWorkPerFrameOverall": {
+        "n": 630,
+        "p50": 0.7,
+        "p95": 1.4,
+        "max": 6.4
+      },
+      "longAnimationFrames": 3,
+      "longestLoAF": [
+        {
+          "start": 74.10000002384186,
+          "dur": 366,
+          "scripts": [
+            "MessagePort.onmessage:354",
+            "FrameRequestCallback:6"
+          ]
+        },
+        {
+          "start": 554.8000000119209,
+          "dur": 143.39999997615814,
+          "scripts": [
+            "DIV#root.onclick:82"
+          ]
+        },
+        {
+          "start": 5570.199999988079,
+          "dur": 79.60000002384186,
+          "scripts": [
+            "MessagePort.onmessage:69"
+          ]
+        }
+      ],
+      "descents": 18
+    }
+  },
+  "memory": {
+    "viewport": "390x844",
+    "samples": [
+      {
+        "afterRun": 1,
+        "heapMB": 4.46,
+        "nodes": 636,
+        "listeners": 181,
+        "canvases": 1
+      },
+      {
+        "afterRun": 5,
+        "heapMB": 4.39,
+        "nodes": 828,
+        "listeners": 183,
+        "canvases": 1
+      },
+      {
+        "afterRun": 10,
+        "heapMB": 4.61,
+        "nodes": 636,
+        "listeners": 181,
+        "canvases": 1
+      },
+      {
+        "afterRun": 15,
+        "heapMB": 4.56,
+        "nodes": 638,
+        "listeners": 181,
+        "canvases": 1
+      },
+      {
+        "afterRun": 20,
+        "heapMB": 4.87,
+        "nodes": 636,
+        "listeners": 181,
+        "canvases": 1
+      }
+    ]
+  }
+}

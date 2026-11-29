@@ -28,3 +28,12 @@ When the real brief turns up, compare it against this list and change whatever d
 | Sound | Synthesised Web Audio effects, off by default, turned on with an explicit toggle. |
 | Share | Copies a plain-text result to the clipboard. If the clipboard is blocked, shows the text so it can be selected and copied by hand. |
 | Persistence | Versioned `localStorage` key `deepdive:v1`. Stores the active daily run, the last 60 completed dailies and settings. Practice runs are not persisted. |
+
+## Stress-campaign decisions (2026-11-29, confirmed by the user)
+| Topic | Decision |
+| --- | --- |
+| Scope | Test only features that exist (Daily + Practice). Explorer/Focus/Sprint/Recovery, analytics, recommendations, music and ambience are **NOT RUN**, not built. |
+| Daily timers | Keep per-question limits (40–90 s, longer for typed answers). The stress pack's proposed 30/45/60 s is not adopted. |
+| Run crossing UTC midnight | A Daily is pinned to the UTC date it started on and credited only to that date. Today's Daily is separate. |
+| Browsers | Chrome only (system install via playwright-core). Firefox/WebKit not tested. |
+| Test target | Local dev and local production build (`vite preview`). The Vercel deployment is not tested. |

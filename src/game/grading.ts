@@ -4,8 +4,23 @@ import type { Question, TypedQuestion } from './types';
  * Normalisation is narrow on purpose: it removes only differences that cannot change
  * meaning. "O(n log n)" and "O(log n)" must never compare equal.
  */
+/**
+ * Undo input-method artefacts that cannot change meaning: full-width ASCII from CJK IMEs,
+ * zero-width characters from copy/paste, the Unicode minus sign, and smart quotes added by
+ * mobile keyboards. Deliberately not full NFKC, which would turn "n²" into "n2".
+ */
+export function cleanInput(raw: string): string {
+  return raw
+    .replace(/[​-‍⁠﻿]/g, '')
+    .replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/　/g, ' ')
+    .replace(/−/g, '-')
+    .replace(/[“”„]/g, '"')
+    .replace(/[‘’‚]/g, "'");
+}
+
 export function normalizeTyped(kind: TypedQuestion['normalize'], raw: string): string {
-  const s = raw.trim();
+  const s = cleanInput(raw).trim();
   switch (kind) {
     case 'complexity':
       // Lower-case and drop whitespace only. Operators, parentheses and exponents are kept.

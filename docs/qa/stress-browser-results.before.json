@@ -1,0 +1,140 @@
+{
+  "base": "http://127.0.0.1:5173/",
+  "browser": "Chrome (system) headless",
+  "ranAt": "2026-11-29T04:56:16.551Z",
+  "results": [
+    {
+      "id": "ST-P01",
+      "title": "Daily started 23:59 UTC survives reload after midnight and is credited to its start date",
+      "status": "FAIL",
+      "detail": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Resume/ })\n",
+      "ms": 33425
+    },
+    {
+      "id": "ST-P02",
+      "title": "Storage write failure mid-run shows an unsaved-progress notice",
+      "status": "FAIL",
+      "detail": "no visible notice that progress is not being saved",
+      "ms": 2179
+    },
+    {
+      "id": "ST-P03",
+      "title": "Second tab pressing Begin resumes the same Daily instead of replacing it",
+      "status": "FAIL",
+      "detail": "tab B replaced the run (mx1d7zfz-u5oa53 -> mx1d7zla-bx9ff3)",
+      "ms": 2055
+    },
+    {
+      "id": "ST-P04",
+      "title": "A stale tab cannot overwrite a Daily completed in another tab",
+      "status": "FAIL",
+      "detail": "completed daily record was erased by the stale tab",
+      "ms": 3247
+    },
+    {
+      "id": "ST-P05",
+      "title": "Completed daily with a retired question ID is kept and viewable (no crash, no streak loss)",
+      "status": "FAIL",
+      "detail": "streak from the retired-question record was lost",
+      "ms": 749
+    },
+    {
+      "id": "ST-P06",
+      "title": "Corrupt / wrong-schema / future-version storage never crashes and preserves settings where valid",
+      "status": "FAIL",
+      "detail": "errors for {not json: Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document.",
+      "ms": 569
+    },
+    {
+      "id": "ST-P07",
+      "title": "Storage fully denied: game playable, notice shown",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1902
+    },
+    {
+      "id": "ST-G01",
+      "title": "Submit 1 ms before deadline is graded; exactly at deadline is a timeout",
+      "status": "PASS",
+      "detail": "",
+      "ms": 2668
+    },
+    {
+      "id": "ST-G02",
+      "title": "Double-click, Enter+click and tap+click on Lock in record exactly one result",
+      "status": "PASS",
+      "detail": "",
+      "ms": 35385
+    },
+    {
+      "id": "ST-G03",
+      "title": "Hidden tab past the deadline resolves timeout on return; no extra time",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1503
+    },
+    {
+      "id": "ST-G04",
+      "title": "Number keys do not change the answer behind the open Exit dialog",
+      "status": "FAIL",
+      "detail": "a choice was selected while the modal dialog was open",
+      "ms": 897
+    },
+    {
+      "id": "ST-G05",
+      "title": "Exit during a Daily question, resume later: same deadline, timeout applied if expired",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1849
+    },
+    {
+      "id": "ST-G06",
+      "title": "Reduced motion: full practice dive completes, descent instant, timer starts on interactive prompt",
+      "status": "PASS",
+      "detail": "",
+      "ms": 2717
+    },
+    {
+      "id": "ST-G07",
+      "title": "Practice never touches Daily lock or streak",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1579
+    },
+    {
+      "id": "ST-A01",
+      "title": "No horizontal overflow at 320/375/390/768/1440 portrait + 844x390 landscape + 720x450 (≈200% zoom)",
+      "status": "PASS",
+      "detail": "",
+      "ms": 8377
+    },
+    {
+      "id": "ST-A02",
+      "title": "Touch targets on primary controls are at least 44 CSS px tall",
+      "status": "FAIL",
+      "detail": "landing: \"Sound effects\" 36px; landing: \"Untimed practice\" 36px; landing: \"Reduce motion\" 36px; question: \"Exit\" 40px",
+      "ms": 589
+    },
+    {
+      "id": "ST-A03",
+      "title": "Live regions: outcome announced once; timer does not announce every tick",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1465
+    },
+    {
+      "id": "ST-A04",
+      "title": "Clipboard denied: share shows manual copy fallback, no crash",
+      "status": "PASS",
+      "detail": "",
+      "ms": 1914
+    },
+    {
+      "id": "ST-U01",
+      "title": "Muted: zero audio nodes. Enabled: one cue per outcome; toggling 30x creates one context",
+      "status": "PASS",
+      "detail": "",
+      "ms": 7292
+    }
+  ]
+}

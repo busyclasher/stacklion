@@ -18,7 +18,12 @@ npm test             # Vitest: reducer/timer invariants, storage guards, grading
 npm run typecheck
 npm run build
 npm run qa           # needs the dev server running and Google Chrome installed: browser journeys + screenshots in qa-screenshots/
+npm run stress       # dev server: 23 adversarial browser scenarios (fake clocks, two tabs, storage faults, keyboard, a11y)
+npm run rehearsal    # production build via `npx vite preview --port 4173`: full demo script
+npm run perf         # production build: latency, per-frame work, memory growth
 ```
+
+Stress campaign results are in `docs/qa/stress-report.md`.
 
 ## Layout
 

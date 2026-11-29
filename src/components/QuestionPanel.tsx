@@ -38,6 +38,7 @@ export function QuestionPanel({ question: q, roundIndex, onSubmit, onSkip, onSel
     if (q.format !== 'choice') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.querySelector('dialog[open]')) return; // a modal is on top
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'text')) return;
       const n = Number(e.key);

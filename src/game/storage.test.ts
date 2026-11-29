@@ -90,3 +90,55 @@ describe('daily keys and streaks', () => {
     expect(dailyStreak(save, '2026-11-30')).toBe(0);
   });
 });
+
+// ── regressions from the stress campaign (docs/qa/stress-report.md) ──
+import { detectDailyConflict, mergeForWrite } from './storage';
+
+describe('ST-P04 mergeForWrite: completed dailies are never erased by a stale writer', () => {
+  it('keeps a record that exists in storage but not in the stale tab’s copy', () => {
+    const done = finishedDaily('2026-11-29');
+    const stored = withCompletedDaily(emptySave(), done);
+    const staleTab = { ...emptySave(), activeDaily: { ...done, phase: 'feedback' as const, results: done.results.slice(0, 1), roundIndex: 0 } };
+    const merged = mergeForWrite(stored, staleTab);
+    expect(merged.dailies['2026-11-29']).toEqual(stored.dailies['2026-11-29']);
+    expect(merged.activeDaily).toBeNull(); // no active run for a finished date
+  });
+  it('stored record wins over a different record for the same date', () => {
+    const a = withCompletedDaily(emptySave(), finishedDaily('2026-11-29'));
+    const b = { ...emptySave(), dailies: { '2026-11-29': { ...a.dailies['2026-11-29'], completedAt: 999 } } };
+    expect(mergeForWrite(a, b).dailies['2026-11-29'].completedAt).toBe(a.dailies['2026-11-29'].completedAt);
+  });
+  it('keeps the writer’s settings and unrelated records', () => {
+    const stored = withCompletedDaily(emptySave(), finishedDaily('2026-11-27'));
+    const next = withCompletedDaily({ ...emptySave(), settings: { sound: true, untimedPractice: true, reduceMotion: false } }, finishedDaily('2026-11-28'));
+    const m = mergeForWrite(stored, next);
+    expect(Object.keys(m.dailies).sort()).toEqual(['2026-11-27', '2026-11-28']);
+    expect(m.settings.sound).toBe(true);
+  });
+});
+
+describe('ST-P03/P04 detectDailyConflict', () => {
+  const ids = selectQuestions(QUESTIONS, dailySeed('2026-11-29', 1));
+  const mk = (id: string) =>
+    createRun({ id, mode: 'daily', dateKey: '2026-11-29', bankVersion: 1, questionIds: ids, timed: true, now: 10 }, getQuestion);
+  it('none when storage holds this same run at the same progress', () => {
+    const r = mk('a');
+    expect(detectDailyConflict({ ...emptySave(), activeDaily: r }, r)).toBeNull();
+  });
+  it('completed elsewhere', () => {
+    const r = mk('a');
+    expect(detectDailyConflict(withCompletedDaily(emptySave(), finishedDaily('2026-11-29')), r)).toBe('completed-elsewhere');
+  });
+  it('replaced by another run id', () => {
+    expect(detectDailyConflict({ ...emptySave(), activeDaily: mk('b') }, mk('a'))).toBe('replaced-elsewhere');
+  });
+  it('advanced elsewhere (stored run has more results)', () => {
+    const r = mk('a');
+    const advanced = reduceRun(r, { type: 'skip', runId: 'a', roundIndex: 0, now: 11 }, getQuestion);
+    expect(detectDailyConflict({ ...emptySave(), activeDaily: advanced }, r)).toBe('advanced-elsewhere');
+  });
+  it('practice runs never conflict', () => {
+    const p = { ...mk('a'), mode: 'practice' as const, dateKey: null };
+    expect(detectDailyConflict({ ...emptySave(), activeDaily: mk('b') }, p)).toBeNull();
+  });
+});

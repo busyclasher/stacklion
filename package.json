@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "qa": "node scripts/qa.mjs"
+    "qa": "node scripts/qa.mjs",
+    "stress": "node scripts/stress.mjs",
+    "perf": "node scripts/perf.mjs",
+    "rehearsal": "node scripts/rehearsal.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
