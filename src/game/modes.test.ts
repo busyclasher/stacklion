@@ -7,7 +7,7 @@ import { recommend } from './recommend';
 import { createRun, reduceRun } from './reducer';
 import { eligible, planRecovery, selectDrill } from './selection';
 import { SKILLS, skillOf } from './skills';
-import { emptySave, mergeForWrite, parseSave, withRunHistory } from './storage';
+import { emptySave, mergeForWrite, parseSave, withHistoryCleared, withRunHistory } from './storage';
 import type { Question, RoundResult } from './types';
 
 const DAY = 86_400_000;
@@ -215,6 +215,15 @@ describe('history persistence', () => {
     expect(parseSave(raw).history).toEqual(a.history);
     expect(mergeForWrite(a, b).history).toHaveLength(14);
     expect(mergeHistory(a.history, a.history)).toHaveLength(7);
+  });
+  it('clearing history survives a stale tab merge (regression: merge used to resurrect it)', () => {
+    const a = withRunHistory(emptySave(), finished('explorer', 'a'));
+    const cleared = withHistoryCleared(a, T + 1000);
+    expect(mergeForWrite(a, cleared).history).toEqual([]); // this tab clears; storage still has the records
+    expect(mergeForWrite(cleared, a).history).toEqual([]); // stale tab writes old records over a cleared store
+    const later = withRunHistory(cleared, { ...finished('explorer', 'b'), completedAt: T + 5000 });
+    expect(mergeForWrite(cleared, later).history).toHaveLength(7); // new dives after clearing are kept
+    expect(parseSave(JSON.stringify({ ...a, historyClearedAt: T + 1000 })).history).toEqual([]);
   });
   it('old saves without history still load', () => {
     expect(parseSave(JSON.stringify({ version: 1, settings: { sound: true }, activeDaily: null, dailies: {} })).history).toEqual([]);

@@ -17,6 +17,8 @@ npm run dev          # http://localhost:5173
 - **Focus**: one of four skills (complexity, data structures, algorithms, problem solving) at any difficulty. Small filters become labelled short drills.
 - **Interview Sprint**: seven timed questions with no feedback until the results.
 - **Recovery**: missed skills, questions due for review and one transfer question. Unlocks after a miss.
+- **Dive Log**: a skill sonar for the four skills over the last 30 days, a pacing hint, totals and recent dives.
+- **Audio** (all off by default): a looping background music track that gets muffled with depth, generated ocean ambience, and a soft low-oxygen cue.
 
 Rules and edge cases are in `DECISIONS.md`.
 
@@ -31,6 +33,7 @@ npm run stress       # dev server: 23 adversarial browser scenarios (fake clocks
 npm run rehearsal    # production build via `npx vite preview --port 4173`: full demo script
 npm run perf         # production build: latency, per-frame work, memory growth
 npm run modes        # dev server: practice-mode browser checks (Explorer, Focus, Sprint, Recovery)
+npm run audio        # dev server: audio lifecycle checks (off by default, mute, hidden tab, autoplay block, cue cadence)
 ```
 
 Stress campaign results are in `docs/qa/stress-report.md`.

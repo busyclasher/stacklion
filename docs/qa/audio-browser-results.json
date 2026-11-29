@@ -1,0 +1,82 @@
+{
+  "url": "http://127.0.0.1:4173/",
+  "browser": "Chrome headless, --autoplay-policy=user-gesture-required",
+  "note": "Mocked/instrumented checks; no listening test",
+  "results": [
+    {
+      "id": "AU-01",
+      "title": "Fresh profile: no AudioContext is ever created through a whole dive (sound off by default)",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-02",
+      "title": "Ambience: starts on the toggle gesture, one graph, toggling 30× creates no extra contexts or water beds",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-03",
+      "title": "Ambience follows the shown zone: deeper on correct answers; Sprint stays at the surface until results",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-04",
+      "title": "Low-oxygen cue: exactly 7 cues in the last 10 s of a timed question, none after the timeout",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-05",
+      "title": "No low-oxygen cue when untimed, when answered early, or when muted from the dive screen",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-06",
+      "title": "Mute in the dive screen silences ambience, persists, and the landing offers Unmute",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-07",
+      "title": "Hidden tab pauses ambience and its event scheduler; visible again resumes",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-08",
+      "title": "Saved \"ambience on\" with autoplay blocked: no errors on load, resumes after the first tap",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-09",
+      "title": "Web Audio unavailable: toggles still work and a full dive completes without errors",
+      "status": "PASS"
+    },
+    {
+      "id": "AU-10",
+      "title": "Ambience one-shot events stay bounded over 40 s (≤4 live, persistent nodes fixed)",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-01",
+      "title": "Music off by default: the track is never downloaded during a full dive",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-02",
+      "title": "Music: starts on the toggle, gets muffled with depth, Sprint stays at surface, mute and hidden pause it",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-03",
+      "title": "Seamless loop: at 108 s a second voice fades in, then the first finishes and stops",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-04",
+      "title": "Track missing (404): no page errors, toggles still work, a dive completes",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-05",
+      "title": "Saved \"music on\" with autoplay blocked: silent on load, starts after the first tap",
+      "status": "PASS"
+    }
+  ]
+}

@@ -8,6 +8,12 @@ const MAX_DAILIES = 60;
 
 export interface Settings {
   sound: boolean;
+  /** Background music track (streamed, looped, muffled with depth). */
+  music: boolean;
+  /** Generated underwater ambience. */
+  ambience: boolean;
+  /** Quick mute from the dive screen. Silences effects and ambience without losing the choices. */
+  muted: boolean;
   reduceMotion: boolean;
 }
 
@@ -26,12 +32,14 @@ export interface SaveData {
   dailies: Record<string, DailyRecord>;
   /** Graded rounds from completed runs in every mode (newest MAX_HISTORY). */
   history: Attempt[];
+  /** When history was last cleared (ms, 0 = never). Records at or before it are dropped, even if another tab still has them. */
+  historyClearedAt: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: false, reduceMotion: false };
+export const DEFAULT_SETTINGS: Settings = { sound: false, music: false, ambience: false, muted: false, reduceMotion: false };
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [] };
+  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [], historyClearedAt: 0 };
 }
 
 // ---------- validation guards ----------
@@ -80,7 +88,16 @@ export function isRun(v: unknown): v is Run {
 }
 
 function isAttempt(v: unknown): v is Attempt {
-  return isObj(v) && typeof v.k === 'string' && typeof v.q === 'string' && OUTCOMES.includes(v.o as Outcome) && isNum(v.at);
+  return (
+    isObj(v) &&
+    typeof v.k === 'string' &&
+    typeof v.q === 'string' &&
+    OUTCOMES.includes(v.o as Outcome) &&
+    isNum(v.at) &&
+    (v.m === undefined || MODES.includes(v.m as Mode)) &&
+    (v.t === undefined || typeof v.t === 'boolean') &&
+    (v.ms === undefined || isNum(v.ms))
+  );
 }
 
 function isDailyRecord(v: unknown, key: string): v is DailyRecord {
@@ -121,9 +138,10 @@ export function parseSave(raw: string | null): SaveData {
       if (isDailyRecord(rec, k)) save.dailies[k] = rec;
     }
   }
+  if (isNum(data.historyClearedAt) && data.historyClearedAt >= 0) save.historyClearedAt = data.historyClearedAt;
   if (Array.isArray(data.history)) {
     const valid = data.history.filter(isAttempt);
-    save.history = mergeHistory(valid.slice(Math.max(0, valid.length - MAX_HISTORY)), []);
+    save.history = mergeHistory(valid.slice(Math.max(0, valid.length - MAX_HISTORY)), []).filter((a) => a.at > save.historyClearedAt);
   }
   return save;
 }
@@ -133,6 +151,11 @@ export function withRunHistory(save: SaveData, run: Run): SaveData {
   const add = attemptsFor(run);
   if (!add.length || save.history.some((a) => a.k === add[0].k)) return save;
   return { ...save, history: mergeHistory(save.history, add) };
+}
+
+/** Forget practice history (Recovery, reviews and the Dive Log). Daily results and streaks are kept. */
+export function withHistoryCleared(save: SaveData, now: number): SaveData {
+  return { ...save, history: [], historyClearedAt: Math.max(now, save.historyClearedAt) };
 }
 
 /** Store a completed daily. Saving the same run twice changes nothing. */
@@ -204,7 +227,9 @@ export function mergeForWrite(stored: SaveData, next: SaveData): SaveData {
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX_DAILIES))) delete dailies[k];
   const a = next.activeDaily;
   const activeDaily = a && a.dateKey && dailies[a.dateKey] ? null : a;
-  return { ...next, dailies, activeDaily, history: mergeHistory(stored.history, next.history) };
+  const historyClearedAt = Math.max(stored.historyClearedAt, next.historyClearedAt);
+  const history = mergeHistory(stored.history, next.history).filter((a) => a.at > historyClearedAt);
+  return { ...next, dailies, activeDaily, history, historyClearedAt };
 }
 
 export type DailyConflict = 'completed-elsewhere' | 'replaced-elsewhere' | 'advanced-elsewhere' | null;

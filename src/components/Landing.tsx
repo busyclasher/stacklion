@@ -29,10 +29,11 @@ interface Props {
   /** Why Recovery is unavailable, or null when it can start. */
   recoveryBlocked: string | null;
   onMode: (m: PracticeMode) => void;
+  onLog: () => void;
   onSetting: (k: keyof Settings, v: boolean) => void;
 }
 
-export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, recoveryBlocked, onDaily, onMode, onSetting }: Props) {
+export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, recoveryBlocked, onDaily, onMode, onLog, onSetting }: Props) {
   const primary =
     daily.kind === 'new'
       ? 'Begin Dive'
@@ -116,12 +117,25 @@ export function Landing({ daily, dateKey, streak, settings, storageAvailable, no
             );
           })}
         </ul>
+        <button type="button" className="btn btn-ghost" onClick={onLog}>
+          Dive Log · skill sonar
+        </button>
 
         <fieldset className="settings">
           <legend>Settings</legend>
           <Toggle label="Sound effects" checked={settings.sound} onChange={(v) => onSetting('sound', v)} />
+          <Toggle label="Background music" checked={settings.music} onChange={(v) => onSetting('music', v)} />
+          <Toggle label="Ocean ambience" checked={settings.ambience} onChange={(v) => onSetting('ambience', v)} />
           <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={(v) => onSetting('reduceMotion', v)} />
         </fieldset>
+        {settings.muted && (settings.sound || settings.ambience || settings.music) && (
+          <p className="note">
+            Sound is muted.{' '}
+            <button type="button" className="link-btn" onClick={() => onSetting('muted', false)}>
+              Unmute
+            </button>
+          </p>
+        )}
         {!storageAvailable && (
           <p className="note warn" role="note">
             This browser isn't letting the game save, so progress and streaks won't be kept. You can still play.

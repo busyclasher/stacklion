@@ -5,3 +5,4 @@ skills
 .agents
 scripts
 *.log
+/audio

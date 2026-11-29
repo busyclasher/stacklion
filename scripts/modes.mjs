@@ -198,6 +198,53 @@ await scenario('MD-09', 'Daily still works next to modes and Sprint stays out of
   expect(!/streak/.test(await page.locator('.daily-line').innerText()), 'sprint created a streak');
 });
 
+await scenario('MD-10', 'Dive Log: honest empty state with a usable way out', async (page) => {
+  await page.getByRole('button', { name: 'Dive Log · skill sonar' }).click();
+  expect(/No finished dives/.test(await page.locator('.log').innerText()), 'no empty state');
+  await page.screenshot({ path: `${EVID}/09-log-empty.png` });
+  await page.getByRole('button', { name: 'Start an Explorer dive' }).click();
+  await page.locator('.setup').waitFor();
+});
+
+await scenario('MD-11', 'Dive Log reconciles with stored history; Focus link presets the skill; Clear history keeps Daily', async (page) => {
+  // Daily: answer all, alternating, so it lands in history and dailies.
+  await page.getByRole('button', { name: 'Begin Dive' }).click();
+  for (let i = 0; i < 7; i++) {
+    await answer(page, i % 2 === 0);
+    await page.locator('section.feedback .btn-primary').click();
+  }
+  await page.locator('section.results').waitFor();
+  expect(/Answered 7 · 57% accurate/.test(await page.locator('.run-report').innerText()), `run report: ${await page.locator('.run-report').innerText()}`);
+  await page.getByRole('button', { name: 'Surface' }).click();
+  await page.getByRole('button', { name: 'Dive Log · skill sonar' }).click();
+  const s = await save(page);
+  // Independent tally from raw storage.
+  const correct = s.history.filter((a) => a.o === 'correct').length;
+  const answered = s.history.filter((a) => a.o === 'correct' || a.o === 'incorrect').length;
+  const t = await page.locator('.log-totals').innerText();
+  expect(t.includes(String(answered)) && t.includes(`${Math.floor((correct / answered) * 100)}%`), `totals ${t} vs ${correct}/${answered}`);
+  const rows = await page.locator('.sonar-row').allInnerTexts();
+  const famTotal = rows.map((r) => /(\d+) of (\d+) question/.exec(r)).filter(Boolean).reduce((a, m) => a + Number(m[2]), 0);
+  expect(famTotal === answered, `sonar families ${famTotal} != answered ${answered}`);
+  expect(rows.every((r) => !/ready/i.test(r)), 'readiness claim');
+  await page.screenshot({ path: `${EVID}/10-log.png`, fullPage: true });
+  await page.getByRole('button', { name: /Focus on Data structures/ }).click();
+  expect(await page.locator('label.seg-opt.on', { hasText: 'Data structures' }).count() === 1, 'Focus link did not preset skill');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Dive Log · skill sonar' }).click();
+  await page.getByRole('button', { name: 'Clear history…' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  expect((await save(page)).history.length === 7, 'cancel cleared history');
+  await page.getByRole('button', { name: 'Clear history…' }).click();
+  await page.getByRole('button', { name: 'Clear history', exact: true }).click();
+  await page.locator('.log-empty').waitFor();
+  const after = await save(page);
+  expect(after.history.length === 0 && Object.keys(after.dailies).length === 1, `after clear: ${after.history.length} history, ${Object.keys(after.dailies).length} dailies`);
+  await page.getByRole('button', { name: 'Back' }).click();
+  expect(await page.getByRole('button', { name: 'Recovery', exact: true }).isDisabled(), 'Recovery still unlocked after clearing');
+  expect(await page.getByRole('button', { name: "View Today's Dive" }).count() === 1, 'Daily lock lost');
+});
+
 await browser.close();
 writeFileSync('docs/qa/modes-browser-results.json', JSON.stringify({ url: URL, browser: 'Chrome headless (playwright-core)', results }, null, 2));
 const failed = results.filter((r) => r.status !== 'PASS');

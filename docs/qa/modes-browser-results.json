@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:4173/",
+  "url": "http://127.0.0.1:5173/",
   "browser": "Chrome headless (playwright-core)",
   "results": [
     {
@@ -45,6 +45,16 @@
     {
       "id": "MD-09",
       "title": "Daily still works next to modes and Sprint stays out of the Daily streak",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-10",
+      "title": "Dive Log: honest empty state with a usable way out",
+      "status": "PASS"
+    },
+    {
+      "id": "MD-11",
+      "title": "Dive Log reconciles with stored history; Focus link presets the skill; Clear history keeps Daily",
       "status": "PASS"
     }
   ]

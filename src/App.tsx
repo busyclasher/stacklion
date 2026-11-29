@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ambience } from './audio/ambience';
+import { music } from './audio/music';
+import { CUE_LATE_TOLERANCE_MS, lowOxygenCueDelays } from './audio/oxygenCue';
 import { playSfx } from './audio/sfx';
 import { DepthGauge, DepthReadout, OxygenMeter, RoundPips } from './components/Hud';
 import { FeedbackPanel } from './components/FeedbackPanel';
 import { Landing, MODE_INFO, type DailyStatus } from './components/Landing';
 import { defaultConfig, ModeSetup, type ModeConfig } from './components/ModeSetup';
+import { DiveLog } from './components/DiveLog';
+import { pacing, recentDives, skillSonar, windowTotals } from './game/analytics';
 import { OceanCanvas } from './components/OceanCanvas';
 import { QuestionPanel } from './components/QuestionPanel';
 import { Results } from './components/Results';
 import { BANK_VERSION, getQuestion, hasQuestion, QUESTIONS } from './content/questions';
-import { DESCENT_MS, totals } from './game/constants';
+import { DESCENT_MS, totals, zoneForDepth } from './game/constants';
 import { dailySeed, selectQuestions, utcDateKey } from './game/daily';
 import { createRun, isDeferred, recoverRun, reduceRun, type RunAction } from './game/reducer';
 import { recommend } from './game/recommend';
@@ -20,6 +25,7 @@ import {
   loadSave,
   STORAGE_KEY,
   withCompletedDaily,
+  withHistoryCleared,
   withRunHistory,
   writeSave,
   type DailyConflict,
@@ -32,6 +38,7 @@ import type { SceneLayout } from './art/scene';
 type View =
   | { kind: 'landing' }
   | { kind: 'setup'; config: ModeConfig }
+  | { kind: 'log' }
   | { kind: 'run' }
   | { kind: 'record'; results: RoundResult[]; dateKey: string };
 
@@ -111,7 +118,10 @@ export default function App() {
   const exitDialog = useRef<HTMLDialogElement>(null);
   const systemReduced = usePrefersReducedMotion();
   const reduceMotion = systemReduced || save.settings.reduceMotion;
-  const sound = save.settings.sound;
+  const muted = save.settings.muted;
+  const sound = save.settings.sound && !muted;
+  const ambienceOn = save.settings.ambience && !muted;
+  const musicOn = save.settings.music && !muted;
   const today = utcDateKey(Date.now());
 
   const persist = useCallback((next: SaveData) => {
@@ -313,6 +323,34 @@ export default function App() {
     };
   }, [run?.id, run?.roundIndex, run?.phase, run?.deadline, apply]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── low-oxygen cue: fixed cadence in the last 10 s of a timed question only ──
+  useEffect(() => {
+    if (!sound || !run || run.phase !== 'question' || run.deadline === null) return;
+    const deadline = run.deadline;
+    const handles = lowOxygenCueDelays(deadline, Date.now()).map((delay) => {
+      const due = Date.now() + delay;
+      return window.setTimeout(() => {
+        // Dropped if the tab is hidden or the timer fired late, so cues never pile up on resume.
+        if (document.hidden || Date.now() - due > CUE_LATE_TOLERANCE_MS || Date.now() >= deadline) return;
+        playSfx('lowOxygen', true);
+      }, delay);
+    });
+    return () => handles.forEach((h) => window.clearTimeout(h));
+  }, [run?.id, run?.roundIndex, run?.phase, run?.deadline, sound]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── ambience: on/off, paused while the tab is hidden ──
+  useEffect(() => ambience.setEnabled(ambienceOn), [ambienceOn]);
+  useEffect(() => music.setEnabled(musicOn), [musicOn]);
+  useEffect(() => {
+    const onVis = () => {
+      ambience.setHidden(document.hidden);
+      music.setHidden(document.hidden);
+    };
+    onVis();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   // ── descent → next prompt becomes interactive, then its timer starts ──
   useEffect(() => {
     if (!run || run.phase !== 'descending') return;
@@ -334,6 +372,12 @@ export default function App() {
     if (run.phase === 'feedback') return totals(run.results.slice(0, run.roundIndex)).depth;
     return totals(run.results).depth;
   }, [run, view]);
+  // Ambience follows the zone the diver is shown in (so a Sprint stays at the surface until results).
+  useEffect(() => {
+    const z = zoneForDepth(sceneDepth).id;
+    ambience.setZone(z);
+    music.setZone(z);
+  }, [sceneDepth]);
   const prevDepth = useRef(sceneDepth);
   const sceneDuration = reduceMotion ? 0 : sceneDepth >= prevDepth.current ? DESCENT_MS : 1400;
   useEffect(() => {
@@ -366,10 +410,16 @@ export default function App() {
   }, [view.kind, run?.roundIndex]);
 
   const setSetting = (k: keyof Settings, v: boolean) => {
-    const next = { ...saveRef.current, settings: { ...saveRef.current.settings, [k]: v } };
-    persist(next);
-    if (k === 'sound' && v) playSfx('select', true); // user gesture unlocks audio
+    const cur = saveRef.current.settings;
+    // Switching a sound on also lifts a mute, so the switch always does what it says.
+    const settings = { ...cur, [k]: v, ...((k === 'sound' || k === 'ambience' || k === 'music') && v ? { muted: false } : {}) };
+    persist({ ...saveRef.current, settings });
+    // Start audio inside the user gesture so browsers allow it.
+    if (k === 'sound' && v) playSfx('select', true);
+    ambience.setEnabled(settings.ambience && !settings.muted);
+    music.setEnabled(settings.music && !settings.muted);
   };
+  const soundAvailable = save.settings.sound || save.settings.ambience || save.settings.music;
 
   const streak = dailyStreak(save, today);
   const pinned = save.activeDaily && save.activeDaily.dateKey && !save.dailies[save.activeDaily.dateKey] ? save.activeDaily : null;
@@ -402,7 +452,25 @@ export default function App() {
         recoveryBlocked={recoveryBlocked}
         onDaily={startDaily}
         onMode={(m) => openSetup(m)}
+        onLog={() => setView({ kind: 'log' })}
         onSetting={setSetting}
+      />
+    );
+  } else if (view.kind === 'log') {
+    const now = Date.now();
+    const lookup = (id: string) => (hasQuestion(id) ? getQuestion(id) : undefined);
+    screen = (
+      <DiveLog
+        sonar={skillSonar(save.history, lookup, now)}
+        pacing={pacing(save.history, now)}
+        totals={windowTotals(save.history, now)}
+        dives={recentDives(save.history)}
+        diverSlot={slotRef}
+        onFocus={(skill) => openSetup('focus', { skill })}
+        onUntimed={() => openSetup('explorer', { timed: false })}
+        onExplore={() => openSetup('explorer')}
+        onClear={() => persist(withHistoryCleared(saveRef.current, Date.now()))}
+        onBack={goHome}
       />
     );
   } else if (view.kind === 'setup') {
@@ -464,6 +532,11 @@ export default function App() {
                 <span className="xp-pearl" aria-hidden="true" />
                 {totals(run.results).xp} XP
               </div>
+            )}
+            {soundAvailable && (
+              <button type="button" className="btn btn-icon btn-mute" aria-pressed={muted} onClick={() => setSetting('muted', !muted)}>
+                {muted ? 'Unmute' : 'Mute'}
+              </button>
             )}
             <button type="button" className="btn btn-icon" onClick={() => exitDialog.current?.showModal()}>
               Exit

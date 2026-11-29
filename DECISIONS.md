@@ -25,7 +25,7 @@ When the real brief turns up, compare it against this list and change whatever d
 | Daily selection | Hash of `(UTC date, bank version)` → 2 easy, 3 medium, 2 hard picked from IDs sorted in a stable order. The question IDs, bank version and deadline are frozen for the active daily run. |
 | Daily replay | One graded attempt per UTC day. After finishing, the results stay viewable for that day and practice is still available. |
 | Depth scale | The metres are game units (1,000 m per correct answer), not real ocean depths. |
-| Sound | Synthesised Web Audio effects, off by default, turned on with an explicit toggle. |
+| Sound | Synthesised Web Audio effects and ambience, generated in code (no audio files). Both off by default, each with its own toggle. See Audio below. |
 | Share | Copies a plain-text result to the clipboard. If the clipboard is blocked, shows the text so it can be selected and copied by hand. |
 | Persistence | Versioned `localStorage` key `deepdive:v1`. Stores the active daily run, the last 60 completed dailies and settings. Practice runs are not persisted mid-run (refresh or Exit loses them). Completed runs from every mode are logged to `history` (newest 500 rounds). |
 
@@ -54,4 +54,41 @@ No expansion spec was provided, so these rules come from the stress-skill files 
 | History | Logged only when a run completes (Sprint included, after its reveal). One record per run+round. Merged across tabs by key. Practice never writes Daily locks, records or streaks. |
 | Suggested next dive | Results show one suggestion with its reason: misses → Recovery; 2+ timeouts in a timed run → untimed Explorer ("pacing, not knowledge"); all correct → Sprint; otherwise Explorer. No readiness claims. |
 | Removed setting | The global "Untimed practice" toggle is replaced by the per-mode timer switch. Old saves load fine (the key is ignored). |
-| Not built | Skill sonar / expedition analytics reports, difficulty-tier suggestions from 5+ families, music and ambience. |
+| Not built | Difficulty-tier suggestions from 5+ families. |
+
+## Audio (2026-11-29, user chose ambience + low-oxygen cue, generated in code)
+| Topic | Decision |
+| --- | --- |
+| Ambience | "Ocean ambience" toggle, off by default. A looping brown-noise water bed (low-pass, slow swell) and a quiet two-sine drone, both re-tuned per zone with a ~2.5 s crossfade, plus occasional one-shot events: Surface gulls/bubbles, Reef bubbles/shimmer, Twilight whale calls, Deep sonar/creaks, Abyss low pulses. It gets darker and lower with depth. |
+| Zone source | Ambience follows the zone the diver is *shown* in, so Interview Sprint stays at the surface until results and can't leak grading. |
+| Bounds | 9 persistent nodes created once per page. At most 4 one-shot events live at a time, each disconnected after it ends. One AudioContext is shared with the effects. |
+| Lifecycle | Starts only from a user gesture. If the browser blocks audio, it retries on the next tap or key press. Pauses (and stops scheduling events) while the tab is hidden. Web Audio missing or failing is ignored silently. |
+| Low-oxygen cue | Part of "Sound effects". Two soft rising bubbles at 10, 8, 6, 4, 3, 2 and 1 s left in a timed question only. Never untimed, never after answering, never during feedback or descent. A cue more than 400 ms late (throttled tab) is dropped, so cues never stack on resume. Neutral, so it also plays in Sprint. |
+| Mute | A Mute/Unmute button in the dive screen (shown when any sound is on) silences effects and ambience and is saved. The landing shows "Sound is muted · Unmute". Switching a sound on also lifts the mute. |
+| Music | See Background music below. |
+
+## Dive Log and skill sonar (2026-11-29, user asked to "start to expand on the UI")
+Rules from `.agents/skills/learning-analytics-integrity-stress`.
+
+| Topic | Decision |
+| --- | --- |
+| Entry | "Dive Log · skill sonar" button on the start screen. Empty state explains itself and offers an Explorer dive. |
+| Window | Trailing 30 days from now (injected clock in tests). Only completed runs are in history. |
+| Family | There are no family IDs in the bank, so each question ID is its own family. |
+| Skill signal | Per primary skill: the latest answered outcome (correct/incorrect) for each distinct question. Skips and timeouts are not knowledge evidence. Retired IDs are ignored. Equal timestamps: the later record wins. |
+| Status | 0 questions Unexplored · 1–4 Early signal (bar shown muted, "N more for a clearer signal") · 5+: below 60% Needs practice, 60–below 80% Developing, 80%+ Strong signal. Computed on exact ratios. Percentages display rounded down, so 79.9% never shows as 80%. The screen says these are practice signals, not a measure of interview readiness. |
+| Pacing | Separate from skills. Flagged at 5+ timed rounds with 2+ timeouts, offering an untimed Explorer dive. Typical answer time = median over answered timed rounds. Records saved before this change have no timing data and are left out. |
+| Run report | Every results screen shows "Answered N · X% accurate · S skipped · T out of oxygen". With nothing answered it says "No questions answered", never 0%. |
+| Actions | Each skill row has a Focus link that presets that skill. |
+| Clear history | Confirmation dialog. Clears practice history (Dive Log, Recovery, reviews) and keeps Daily results and the streak. A `historyClearedAt` timestamp stops another tab, or the cross-tab merge, from bringing cleared records back. |
+
+## Background music (2026-11-29, user supplied `audio/Seabed_Drift_2026-11-29T144827.mp3`)
+| Topic | Decision |
+| --- | --- |
+| Asset | Served from `public/audio/seabed-drift.mp3`: the original with its trailing 3.5 s of silence cut (stream copy, no re-encode). The untouched original stays in `audio/` and is excluded from Vercel uploads. Provenance is in `assets/manifest.json`. **Licence still to be confirmed by the owner.** |
+| Toggle | "Background music", off by default, next to Sound effects and Ocean ambience. The dive-screen Mute covers it too. Music and the generated ambience can play together or separately. |
+| Loading | Streamed with `<audio>`, never decoded whole into memory. Nothing is downloaded until music is first switched on. |
+| Loop | The track fades out from about 105 s, so at 108 s a second voice starts from 0 and fades in over 4 s while the first finishes. If timers were throttled and the crossfade was missed, the track restarts on `ended`, so it never just stops. |
+| Level | Gain 0.35 (about −9 dB). The track is mastered at −12.9 LUFS, so this keeps it under the effects. Needs a listening check. |
+| Depth | Low-pass filter by shown zone: Surface 18 kHz → Reef 7 kHz → Twilight 3.2 kHz → Deep 1.7 kHz → Abyss 1 kHz, so it sounds more muffled deeper down. Sprint stays at the surface until results. Without Web Audio it plays at plain volume with no filter. |
+| Failures | Blocked autoplay: retries on the next tap or key. Missing file or offline: stops after the load error, no retry loop, and retries when switched on again. Hidden tab: paused. |

@@ -1,5 +1,5 @@
 import { utcDateKey } from './daily';
-import type { Outcome, Run } from './types';
+import type { Mode, Outcome, Run } from './types';
 
 /**
  * One graded round from a completed run (any mode). History feeds Recovery and the review
@@ -12,6 +12,10 @@ export interface Attempt {
   o: Outcome;
   /** Commit time (ms). Rounds of one run share their run's completion time plus the round index. */
   at: number;
+  /** Mode, whether the round was timed, and time taken. Optional: older records lack them. */
+  m?: Mode;
+  t?: boolean;
+  ms?: number;
 }
 
 export const MAX_HISTORY = 500;
@@ -20,7 +24,15 @@ const DAY = 86_400_000;
 /** Attempts for a finished run. Unfinished runs produce nothing. */
 export function attemptsFor(run: Run): Attempt[] {
   if (run.phase !== 'results' || run.completedAt === null) return [];
-  return run.results.map((r, i) => ({ k: `${run.id}:${i}`, q: r.questionId, o: r.outcome, at: run.completedAt! + i }));
+  return run.results.map((r, i) => ({
+    k: `${run.id}:${i}`,
+    q: r.questionId,
+    o: r.outcome,
+    at: run.completedAt! + i,
+    m: run.mode,
+    t: run.timed,
+    ms: r.elapsedMs,
+  }));
 }
 
 /** Union by key (another tab may have appended), oldest first, keeping the newest MAX_HISTORY. */

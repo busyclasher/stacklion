@@ -3,9 +3,19 @@
  * Sound is off by default and only plays after the player turns it on (a user gesture),
  * which also satisfies browser autoplay rules. Any failure is silently ignored.
  */
-export type Sfx = 'select' | 'correct' | 'wrong' | 'descend' | 'results';
+export type Sfx = 'select' | 'correct' | 'wrong' | 'descend' | 'results' | 'lowOxygen';
 
 let ac: AudioContext | null = null;
+
+/** Shared context for effects and ambience. Created lazily; resumed when possible. Never throws. */
+export function audioContext(): AudioContext | null {
+  return context();
+}
+
+/** True once a context exists (used by tests to check nothing starts while sound is off). */
+export function hasAudioContext(): boolean {
+  return ac !== null;
+}
 
 function context(): AudioContext | null {
   try {
@@ -35,10 +45,15 @@ function tone(c: AudioContext, freq: number, start: number, dur: number, type: O
   o.stop(start + dur + 0.02);
 }
 
+/** How many times each effect actually started (read-only hook for browser tests). */
+const played: Partial<Record<Sfx, number>> = {};
+(globalThis as { __deepDiveSfx?: () => Partial<Record<Sfx, number>> }).__deepDiveSfx = () => ({ ...played });
+
 export function playSfx(kind: Sfx, enabled: boolean) {
   if (!enabled) return;
   const c = context();
   if (!c) return;
+  played[kind] = (played[kind] ?? 0) + 1;
   try {
     const t = c.currentTime + 0.01;
     switch (kind) {
@@ -55,6 +70,11 @@ export function playSfx(kind: Sfx, enabled: boolean) {
       case 'descend':
         tone(c, 520, t, 0.6, 'sine', 0.06, 140);
         for (let i = 0; i < 5; i++) tone(c, 900 + Math.random() * 700, t + 0.08 + i * 0.09, 0.05, 'sine', 0.025);
+        break;
+      case 'lowOxygen':
+        // Two soft rising bubbles: noticeable, not an alarm.
+        tone(c, 330, t, 0.09, 'sine', 0.07, 620);
+        tone(c, 390, t + 0.11, 0.09, 'sine', 0.055, 720);
         break;
       case 'results':
         [523, 659, 784, 1047].forEach((f, i) => tone(c, f, t + i * 0.1, 0.22, 'triangle', 0.08));

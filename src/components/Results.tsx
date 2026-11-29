@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { getQuestion, hasQuestion } from '../content/questions';
 import { formatDepth, rankFor, ROUNDS, totals, zoneForDepth } from '../game/constants';
 import type { Recommendation } from '../game/recommend';
+import { pct, runReport } from '../game/analytics';
 import { correctAnswerText, displayAnswer } from '../game/grading';
 import { copyText, shareText } from '../game/share';
 import type { Mode, Outcome, RoundResult } from '../game/types';
@@ -82,6 +83,8 @@ export function Results({ results, mode, label, detail, streak, diverSlot, recom
             </div>
           )}
         </div>
+
+        <RunReportLine results={results} />
 
         <div className="actions">
           <button
@@ -177,4 +180,13 @@ export function Results({ results, mode, label, detail, streak, diverSlot, recom
       </section>
     </main>
   );
+}
+
+/** Answered accuracy excludes skips and timeouts; with nothing answered it says so instead of showing 0%. */
+function RunReportLine({ results }: { results: RoundResult[] }) {
+  const r = runReport(results);
+  const parts = [r.answered ? `Answered ${r.answered} · ${pct(r.accuracy!)} accurate` : 'No questions answered'];
+  if (r.skipped) parts.push(`${r.skipped} skipped`);
+  if (r.timeouts) parts.push(`${r.timeouts} out of oxygen`);
+  return <p className="run-report">{parts.join(' · ')}</p>;
 }
