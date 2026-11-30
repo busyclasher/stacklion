@@ -5,7 +5,7 @@
   "results": [
     {
       "id": "AU-01",
-      "title": "Fresh profile: no AudioContext is ever created through a whole dive (sound off by default)",
+      "title": "Fresh profile: effects and ambience stay off through a whole dive (only music is on by default)",
       "status": "PASS"
     },
     {
@@ -55,12 +55,22 @@
     },
     {
       "id": "MU-01",
-      "title": "Music off by default: the track is never downloaded during a full dive",
+      "title": "Music on by default: silent before any interaction, starts by itself on the first tap",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-01b",
+      "title": "Pressing Begin Dive (the usual first tap) also starts the music",
+      "status": "PASS"
+    },
+    {
+      "id": "MU-01c",
+      "title": "Turning music off is remembered across reloads; turning it on again plays at once",
       "status": "PASS"
     },
     {
       "id": "MU-02",
-      "title": "Music: starts on the toggle, gets muffled with depth, Sprint stays at surface, mute and hidden pause it",
+      "title": "Music gets muffled with depth, mute and hidden tab pause it, no repeated downloads",
       "status": "PASS"
     },
     {
@@ -70,12 +80,7 @@
     },
     {
       "id": "MU-04",
-      "title": "Track missing (404): no page errors, toggles still work, a dive completes",
-      "status": "PASS"
-    },
-    {
-      "id": "MU-05",
-      "title": "Saved \"music on\" with autoplay blocked: silent on load, starts after the first tap",
+      "title": "Track missing (404): no page errors, no retry loop, a dive completes",
       "status": "PASS"
     }
   ]

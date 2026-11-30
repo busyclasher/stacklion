@@ -86,9 +86,18 @@ Rules from `.agents/skills/learning-analytics-integrity-stress`.
 | Topic | Decision |
 | --- | --- |
 | Asset | Served from `public/audio/seabed-drift.mp3`: the original with its trailing 3.5 s of silence cut (stream copy, no re-encode). The untouched original stays in `audio/` and is excluded from Vercel uploads. Provenance is in `assets/manifest.json`. **Licence still to be confirmed by the owner.** |
-| Toggle | "Background music", off by default, next to Sound effects and Ocean ambience. The dive-screen Mute covers it too. Music and the generated ambience can play together or separately. |
-| Loading | Streamed with `<audio>`, never decoded whole into memory. Nothing is downloaded until music is first switched on. |
+| Toggle | "Background music" is **on by default** (changed 2026-11-30 at the user's request; see below). The dive-screen Mute covers it too. Music and the generated ambience can play together or separately. |
+| Loading | Streamed with `<audio>`, never decoded whole into memory. Nothing is downloaded before the first tap or key press. The second loop voice loads only when the first crossfade starts. |
 | Loop | The track fades out from about 105 s, so at 108 s a second voice starts from 0 and fades in over 4 s while the first finishes. If timers were throttled and the crossfade was missed, the track restarts on `ended`, so it never just stops. |
 | Level | Gain 0.35 (about −9 dB). The track is mastered at −12.9 LUFS, so this keeps it under the effects. Needs a listening check. |
 | Depth | Low-pass filter by shown zone: Surface 18 kHz → Reef 7 kHz → Twilight 3.2 kHz → Deep 1.7 kHz → Abyss 1 kHz, so it sounds more muffled deeper down. Sprint stays at the surface until results. Without Web Audio it plays at plain volume with no filter. |
 | Failures | Blocked autoplay: retries on the next tap or key. Missing file or offline: stops after the load error, no retry loop, and retries when switched on again. Hidden tab: paused. |
+
+## Music autoplay (2026-11-30, user: "let the audio auto play by itself but allow the user to toggle")
+| Topic | Decision |
+| --- | --- |
+| Default | Background music defaults to on. Sound effects and ocean ambience stay off by default. |
+| Autoplay rules | Browsers don't allow sound before the first interaction, so music starts on the player's first tap or key press anywhere (usually Begin Dive or a mode card). Before that, nothing plays and nothing downloads. |
+| Choice is kept | `musicSet` records that the player switched music themselves. Saves from before this change stored `music: false` without a choice, so they now get music on. An explicit off after this change is remembered. |
+| Mute visible | Because music is on, the dive-screen Mute button now shows by default. HUD spacing was tightened up to 400 px wide so it fits at 375 px. |
+| Test changes | ST-U01 ("all audio off → zero audio nodes") now starts from a profile with music switched off, with the same assertions. ST-R02 (offline) allows only the music file's own failed download, and checks that music then gives up cleanly. |

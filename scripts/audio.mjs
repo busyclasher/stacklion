@@ -68,7 +68,7 @@ async function answer(page, correct) {
   return q;
 }
 
-await scenario('AU-01', 'Fresh profile: no AudioContext is ever created through a whole dive (sound off by default)', async (page) => {
+await scenario('AU-01', 'Fresh profile: effects and ambience stay off through a whole dive (only music is on by default)', async (page) => {
   await startPractice(page);
   for (let i = 0; i < 7; i++) {
     await answer(page, i % 2 === 0);
@@ -76,9 +76,9 @@ await scenario('AU-01', 'Fresh profile: no AudioContext is ever created through 
   }
   await page.locator('section.results').waitFor();
   const s = await stats(page);
-  expect(s.ctx === 0, `contexts created while off: ${s.ctx}`);
-  expect(!s.amb.playing, 'ambience playing while off');
-  expect(await page.getByRole('button', { name: /^(Mute|Unmute)$/ }).count() === 0, 'mute button shown with no sound enabled');
+  expect(Object.values(s.sfx).every((n) => n === 0), `effects played while off: ${JSON.stringify(s.sfx)}`);
+  expect(!s.amb.playing && s.amb.eventsPlayed === 0, 'ambience playing while off');
+  expect(s.ctx <= 1, `more than one AudioContext: ${s.ctx}`);
 });
 
 await scenario('AU-02', 'Ambience: starts on the toggle gesture, one graph, toggling 30× creates no extra contexts or water beds', async (page) => {
@@ -254,22 +254,64 @@ const TRACK_AUDIOS = () => {
 };
 const musicReqs = (page) => page.__requests.filter((u) => u.includes('seabed-drift')).length;
 
-await scenario('MU-01', 'Music off by default: the track is never downloaded during a full dive', async (page) => {
-  await startPractice(page);
-  for (let i = 0; i < 7; i++) {
-    await answer(page, true);
-    await page.locator('section.feedback .btn-primary').click();
-  }
-  await page.locator('section.results').waitFor();
-  expect(musicReqs(page) === 0, `track requested ${musicReqs(page)}× while off`);
-  expect(!(await stats(page)).mus.loaded, 'music elements created while off');
-}, { clock: false, init: [TRACK_AUDIOS] });
+// Strict autoplay for these checks: media play() refused and AudioContexts held suspended until the first tap.
+const STRICT_AUTOPLAY = () => {
+  let gestured = false;
+  const mark = () => (gestured = true);
+  window.addEventListener('pointerdown', mark, true);
+  window.addEventListener('keydown', mark, true);
+  const realPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    return gestured ? realPlay.call(this) : Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+  };
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real {
+    constructor(...a) {
+      super(...a);
+      if (!gestured) void super.suspend();
+    }
+    resume() {
+      return gestured ? super.resume() : Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+    }
+  };
+};
+const tap = (page) => page.locator('h1').click();
+const musicOn = (page) => page.waitForFunction(() => window.__deepDiveMusic().playing && window.__lastCtx?.state === 'running', null, { timeout: 10000 });
 
-await scenario('MU-02', 'Music: starts on the toggle, gets muffled with depth, Sprint stays at surface, mute and hidden pause it', async (page) => {
+await scenario('MU-01', 'Music on by default: silent before any interaction, starts by itself on the first tap', async (page) => {
+  await page.waitForTimeout(800);
+  expect(await page.getByRole('switch', { name: 'Background music' }).isChecked(), 'music switch not on by default');
+  const before = await page.evaluate(() => ({ m: window.__deepDiveMusic().playing, c: window.__lastCtx?.state ?? 'none' }));
+  expect(!before.m && before.c !== 'running', `sound before a gesture: ${JSON.stringify(before)}`);
+  await tap(page);
+  await musicOn(page);
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY] });
+
+await scenario('MU-01b', 'Pressing Begin Dive (the usual first tap) also starts the music', async (page) => {
+  await page.getByRole('button', { name: 'Begin Dive' }).click();
+  await page.locator('form.question').waitFor();
+  await musicOn(page);
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY] });
+
+await scenario('MU-01c', 'Turning music off is remembered across reloads; turning it on again plays at once', async (page) => {
+  await tap(page);
+  await musicOn(page);
   await toggle(page, 'Background music');
-  await page.waitForFunction(() => window.__deepDiveMusic().playing, null, { timeout: 10000 });
+  await page.waitForTimeout(200);
+  expect(!(await stats(page)).mus.playing, 'still playing after switching off');
+  await page.reload();
+  await tap(page);
+  await page.waitForTimeout(800);
+  expect(!(await page.getByRole('switch', { name: 'Background music' }).isChecked()) && !(await stats(page)).mus.playing, 'off choice not remembered');
+  await toggle(page, 'Background music');
+  await musicOn(page);
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY] });
+
+await scenario('MU-02', 'Music gets muffled with depth, mute and hidden tab pause it, no repeated downloads', async (page) => {
+  await tap(page);
+  await musicOn(page);
   let s = (await stats(page)).mus;
-  expect(s.webAudio && s.zone === 'surface' && musicReqs(page) >= 1, `after on: ${JSON.stringify(s)}`);
+  expect(s.webAudio && s.zone === 'surface' && musicReqs(page) >= 1, `after start: ${JSON.stringify(s)}`);
   await startPractice(page);
   for (let i = 0; i < 4; i++) {
     await answer(page, true);
@@ -296,65 +338,39 @@ await scenario('MU-02', 'Music: starts on the toggle, gets muffled with depth, S
   });
   await page.waitForFunction(() => window.__deepDiveMusic().playing);
   expect(musicReqs(page) <= 4, `track re-downloaded repeatedly: ${musicReqs(page)} requests`);
-}, { clock: false, init: [TRACK_AUDIOS] });
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY] });
 
 await scenario('MU-03', 'Seamless loop: at 108 s a second voice fades in, then the first finishes and stops', async (page) => {
-  await toggle(page, 'Background music');
-  await page.waitForFunction(() => window.__deepDiveMusic().playing, null, { timeout: 10000 });
+  await tap(page);
+  await musicOn(page);
   await page.evaluate(() => {
-    const a = window.__audios.find((x) => !x.paused);
-    a.currentTime = 107;
+    window.__audios.find((x) => !x.paused).currentTime = 107;
   });
   await page.waitForFunction(() => window.__deepDiveMusic().voices === 2, null, { timeout: 8000 });
-  const mid = (await stats(page)).mus;
-  expect(mid.loops === 1, `loop count ${mid.loops}`);
+  expect((await stats(page)).mus.loops === 1, 'loop not counted');
   await page.evaluate(() => {
     const old = window.__audios.find((x) => !x.paused && x.currentTime > 100);
-    if (old) old.currentTime = 115.5; // jump to the tail so it ends quickly
+    if (old) old.currentTime = 115.5;
   });
   await page.waitForFunction(() => window.__deepDiveMusic().voices === 1, null, { timeout: 8000 });
   const after = await page.evaluate(() => window.__audios.map((a) => ({ paused: a.paused, t: Math.round(a.currentTime) })));
   const playing = after.filter((a) => !a.paused);
   expect(playing.length === 1 && playing[0].t < 20, `after loop: ${JSON.stringify(after)}`);
-}, { clock: false, init: [TRACK_AUDIOS] });
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY] });
 
-await scenario('MU-04', 'Track missing (404): no page errors, toggles still work, a dive completes', async (page) => {
-  await toggle(page, 'Background music');
+await scenario('MU-04', 'Track missing (404): no page errors, no retry loop, a dive completes', async (page) => {
+  await tap(page);
   await page.waitForTimeout(800);
   const s = (await stats(page)).mus;
-  expect(!s.playing && s.errors >= 1, `expected a recorded load error: ${JSON.stringify(s)}`);
+  expect(!s.playing && s.errors >= 1 && s.errors <= 4, `expected a bounded load error: ${JSON.stringify(s)}`);
   await startPractice(page);
   for (let i = 0; i < 7; i++) {
     await answer(page, true);
     await page.locator('section.feedback .btn-primary').click();
   }
   await page.locator('section.results').waitFor();
-}, { clock: false, route: { pattern: '**/seabed-drift.mp3', handler: (r) => r.fulfill({ status: 404, body: '' }) }, ignore: /404|Failed to load resource/ });
-
-await scenario('MU-05', 'Saved "music on" with autoplay blocked: silent on load, starts after the first tap', async (page) => {
-  await toggle(page, 'Background music');
-  await page.waitForFunction(() => window.__deepDiveMusic().playing, null, { timeout: 10000 });
-  await page.reload();
-  await page.waitForTimeout(800);
-  const before = (await stats(page)).mus.playing;
-  await page.locator('h1').click();
-  await page.waitForFunction(() => window.__deepDiveMusic().playing, null, { timeout: 10000 });
-  expect(before === false, 'music started without a gesture');
-}, {
-  clock: false,
-  init: [
-    TRACK_AUDIOS,
-    () => {
-      // Strict autoplay: media play() is refused until the first tap on this document (the toggle tap counts before reload).
-      let gestured = false;
-      window.addEventListener('pointerdown', () => (gestured = true), true);
-      const real = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = function () {
-        return gestured ? real.call(this) : Promise.reject(new DOMException('blocked', 'NotAllowedError'));
-      };
-    },
-  ],
-});
+  expect((await stats(page)).mus.errors <= 4, 'kept retrying the missing file');
+}, { clock: false, init: [TRACK_AUDIOS, STRICT_AUTOPLAY], route: { pattern: '**/seabed-drift.mp3', handler: (r) => r.fulfill({ status: 404, body: '' }) }, ignore: /404|Failed to load resource/ });
 
 await browser.close();
 writeFileSync('docs/qa/audio-browser-results.json', JSON.stringify({ url: URL, browser: 'Chrome headless, --autoplay-policy=user-gesture-required', note: 'Mocked/instrumented checks; no listening test', results }, null, 2));

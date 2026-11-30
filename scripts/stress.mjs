@@ -21,7 +21,16 @@ async function ctxWith(opts = {}) {
   ctx.__errors = [];
   ctx.on('page', (p) => {
     p.on('pageerror', (e) => ctx.__errors.push(e.message));
-    p.on('console', (m) => m.type() === 'error' && ctx.__errors.push(m.text()));
+    p.on('requestfailed', (r) => (ctx.__failed ??= []).push(r.url()));
+    p.on('console', (m) => {
+      if (m.type() !== 'error') return;
+      // The optional music file failing to download (offline) is expected browser noise, not an app error.
+      // Allowed only when every failed request so far was the music file.
+      const failed = ctx.__failed ?? [];
+      const fromMusic = (m.location()?.url ?? '').includes('seabed-drift.mp3') || (failed.length > 0 && failed.every((u) => u.includes('seabed-drift.mp3')));
+      if (ctx.__allowMusicLoadError && /^Failed to load resource/.test(m.text()) && fromMusic) return;
+      ctx.__errors.push(m.text());
+    });
   });
   return ctx;
 }
@@ -438,7 +447,7 @@ await scenario('ST-A04', 'Clipboard denied: share shows manual copy fallback, no
 });
 
 // ───────────── Audio lifecycle (instrumented AudioContext) ─────────────
-await scenario('ST-U01', 'Muted: zero audio nodes. Enabled: one cue per outcome; toggling 30x creates one context', async () => {
+await scenario('ST-U01', 'All audio off (music switched off): zero audio nodes. Enabled: one cue per outcome; toggling 30x creates one context', async () => {
   const ctx = await ctxWith();
   await ctx.addInitScript(() => {
     window.__audio = { contexts: 0, osc: 0 };
@@ -453,6 +462,8 @@ await scenario('ST-U01', 'Muted: zero audio nodes. Enabled: one cue per outcome;
         return super.createOscillator();
       }
     };
+    // Music is on by default since 2026-11-30; this check covers a player who switched it off.
+    if (!localStorage.getItem('deepdive:v1')) localStorage.setItem('deepdive:v1', JSON.stringify({ version: 1, settings: { music: false, musicSet: true } }));
   });
   const page = await ctx.newPage();
   await page.goto(BASE);
@@ -490,11 +501,14 @@ await scenario('ST-R02', 'Network goes offline after load: a full dive still com
   await page.goto(BASE);
   await page.getByRole('button', { name: 'Explorer', exact: true }).waitFor();
   await ctx.setOffline(true);
+  ctx.__allowMusicLoadError = true;
   await startPractice(page);
   await skipToEnd(page);
   await page.getByRole('button', { name: 'Dive again' }).click();
   await page.locator('form.question').waitFor();
   expect(ctx.__errors.length === 0, `errors: ${ctx.__errors}`);
+  const m = await page.evaluate(() => window.__deepDiveMusic());
+  expect(!m.playing && m.errors <= 4, `music should give up cleanly offline: ${JSON.stringify(m)}`);
   await ctx.close();
 });
 

@@ -1,168 +1,168 @@
 {
   "base": "http://127.0.0.1:5173/",
   "browser": "Chrome (system) headless",
-  "ranAt": "2026-11-29T15:08:43.894Z",
+  "ranAt": "2026-11-29T16:17:53.854Z",
   "results": [
     {
       "id": "ST-P01",
       "title": "Daily started 23:59 UTC survives reload after midnight and is credited to its start date",
       "status": "PASS",
       "detail": "",
-      "ms": 1311
+      "ms": 2094
     },
     {
       "id": "ST-P02",
       "title": "Storage write failure mid-run shows an unsaved-progress notice",
       "status": "PASS",
       "detail": "",
-      "ms": 511
+      "ms": 591
     },
     {
       "id": "ST-P03",
       "title": "Second tab pressing Begin resumes the same Daily instead of replacing it",
       "status": "PASS",
       "detail": "",
-      "ms": 587
+      "ms": 715
     },
     {
       "id": "ST-P04",
       "title": "A stale tab cannot overwrite a Daily completed in another tab",
       "status": "PASS",
       "detail": "",
-      "ms": 1805
+      "ms": 2187
     },
     {
       "id": "ST-P05",
       "title": "Completed daily with a retired question ID is kept and viewable (no crash, no streak loss)",
       "status": "PASS",
       "detail": "",
-      "ms": 1197
+      "ms": 530
     },
     {
       "id": "ST-P06",
       "title": "Corrupt / wrong-schema / future-version storage never crashes and preserves settings where valid",
       "status": "PASS",
       "detail": "",
-      "ms": 2812
+      "ms": 1732
     },
     {
       "id": "ST-P07",
       "title": "Storage fully denied: game playable, notice shown",
       "status": "PASS",
       "detail": "",
-      "ms": 1089
+      "ms": 1365
     },
     {
       "id": "ST-G01",
       "title": "Submit 1 ms before deadline is graded; exactly at deadline is a timeout",
       "status": "PASS",
       "detail": "",
-      "ms": 1048
+      "ms": 1119
     },
     {
       "id": "ST-G02",
       "title": "Double-click, Enter+click and tap+click on Lock in record exactly one result",
       "status": "PASS",
       "detail": "",
-      "ms": 33292
+      "ms": 33448
     },
     {
       "id": "ST-G03",
       "title": "Hidden tab past the deadline resolves timeout on return; no extra time",
       "status": "PASS",
       "detail": "",
-      "ms": 501
+      "ms": 561
     },
     {
       "id": "ST-G04",
       "title": "Number keys do not change the answer behind the open Exit dialog",
       "status": "PASS",
       "detail": "",
-      "ms": 521
+      "ms": 892
     },
     {
       "id": "ST-G05",
       "title": "Exit during a Daily question, resume later: same deadline, timeout applied if expired",
       "status": "PASS",
       "detail": "",
-      "ms": 579
+      "ms": 726
     },
     {
       "id": "ST-G06",
       "title": "Reduced motion: full practice dive completes, descent instant, timer starts on interactive prompt",
       "status": "PASS",
       "detail": "",
-      "ms": 1371
+      "ms": 2490
     },
     {
       "id": "ST-G07",
       "title": "Practice never touches Daily lock or streak",
       "status": "PASS",
       "detail": "",
-      "ms": 987
+      "ms": 1606
     },
     {
       "id": "ST-A01",
       "title": "No horizontal overflow at 320/375/390/768/1440 portrait + 844x390 landscape + 720x450 (≈200% zoom)",
       "status": "PASS",
       "detail": "",
-      "ms": 4094
+      "ms": 5131
     },
     {
       "id": "ST-A02",
       "title": "Touch targets on primary controls are at least 44 CSS px tall",
       "status": "PASS",
       "detail": "",
-      "ms": 501
+      "ms": 556
     },
     {
       "id": "ST-A03",
       "title": "Live regions: outcome announced once; timer does not announce every tick",
       "status": "PASS",
       "detail": "",
-      "ms": 975
+      "ms": 1017
     },
     {
       "id": "ST-A04",
       "title": "Clipboard denied: share shows manual copy fallback, no crash",
       "status": "PASS",
       "detail": "",
-      "ms": 1033
+      "ms": 1566
     },
     {
       "id": "ST-U01",
-      "title": "Muted: zero audio nodes. Enabled: one cue per outcome; toggling 30x creates one context",
+      "title": "All audio off (music switched off): zero audio nodes. Enabled: one cue per outcome; toggling 30x creates one context",
       "status": "PASS",
       "detail": "",
-      "ms": 2101
+      "ms": 3568
     },
     {
       "id": "ST-R01",
       "title": "Canvas unavailable (getContext → null): game still fully playable, no uncaught errors",
       "status": "PASS",
       "detail": "",
-      "ms": 869
+      "ms": 1427
     },
     {
       "id": "ST-R02",
       "title": "Network goes offline after load: a full dive still completes (no runtime network dependency)",
       "status": "PASS",
       "detail": "",
-      "ms": 1024
+      "ms": 1570
     },
     {
       "id": "ST-A05",
       "title": "Keyboard only: Tab to Begin, arrow keys pick, Enter submits once, Enter continues, through all 7 rounds",
       "status": "PASS",
       "detail": "",
-      "ms": 1418
+      "ms": 1437
     },
     {
       "id": "ST-G08",
       "title": "Resize + Exit during a descent, then a new practice dive: no stuck overlay, timer starts, scene keeps up",
       "status": "PASS",
       "detail": "",
-      "ms": 866
+      "ms": 1243
     }
   ]
 }

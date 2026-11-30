@@ -8,8 +8,10 @@ const MAX_DAILIES = 60;
 
 export interface Settings {
   sound: boolean;
-  /** Background music track (streamed, looped, muffled with depth). */
+  /** Background music track (streamed, looped, muffled with depth). On by default; starts on the first tap. */
   music: boolean;
+  /** True once the player has switched music on or off themselves. Until then music follows the default (on). */
+  musicSet: boolean;
   /** Generated underwater ambience. */
   ambience: boolean;
   /** Quick mute from the dive screen. Silences effects and ambience without losing the choices. */
@@ -36,7 +38,7 @@ export interface SaveData {
   historyClearedAt: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: false, music: false, ambience: false, muted: false, reduceMotion: false };
+export const DEFAULT_SETTINGS: Settings = { sound: false, music: true, musicSet: false, ambience: false, muted: false, reduceMotion: false };
 
 export function emptySave(): SaveData {
   return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [], historyClearedAt: 0 };
@@ -129,6 +131,8 @@ export function parseSave(raw: string | null): SaveData {
     for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
       if (typeof data.settings[k] === 'boolean') save.settings[k] = data.settings[k] as boolean;
     }
+    // Saves from before music defaulted to on stored music:false without the player choosing it.
+    if (!save.settings.musicSet) save.settings.music = DEFAULT_SETTINGS.music;
   }
   if (isRun(data.activeDaily) && data.activeDaily.mode === 'daily' && data.activeDaily.dateKey) {
     save.activeDaily = data.activeDaily;

@@ -33,6 +33,12 @@ interface Voice {
   gain: GainNode | null;
 }
 
+/** Has the page had a user gesture yet? Unknown (older browsers) counts as yes; play() then decides. */
+function hasInteracted(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : true;
+}
+
 /** Actually producing sound: not paused, not failed, has data. */
 const sounding = (v: Voice) => !v.el.paused && !v.el.error && v.el.readyState >= 2;
 
@@ -93,9 +99,13 @@ class Music {
       if (this.master && this.c) this.master.gain.setTargetAtTime(0, this.c.currentTime, 0.1);
       return;
     }
+    // Nothing is downloaded before the player's first tap or key press (it couldn't be heard yet anyway).
+    if (!this.voices.length && !hasInteracted()) return this.resumeOnGesture();
     if (!this.voices.length && !this.build()) return;
     if (this.master && this.c) {
       void this.c.resume?.().catch(() => {});
+      // Autoplay: until the first tap the context stays suspended (silent), so start properly on that tap.
+      if (this.c.state !== 'running') this.resumeOnGesture();
       this.master.gain.cancelScheduledValues(this.c.currentTime);
       this.master.gain.setTargetAtTime(MUSIC_LEVEL, this.c.currentTime, 0.4);
     }
@@ -116,7 +126,8 @@ class Music {
         this.filter.frequency.value = ZONE_CUTOFF[this.zone];
         this.filter.connect(this.master).connect(this.c.destination);
       }
-      this.voices = [0, 1].map(() => this.voice());
+      // Only the first voice loads now; the second loads when the first loop crossfade starts.
+      this.voices = [this.voice('auto'), this.voice('none')];
       return true;
     } catch {
       this.errors++;
@@ -124,9 +135,9 @@ class Music {
     }
   }
 
-  private voice(): Voice {
+  private voice(preload: 'auto' | 'none'): Voice {
     const el = new Audio();
-    el.preload = 'auto';
+    el.preload = preload;
     el.src = MUSIC_SRC;
     let gain: GainNode | null = null;
     if (this.c && this.filter) {
@@ -161,6 +172,7 @@ class Music {
     const next = this.voices[1 - this.cur];
     this.cur = 1 - this.cur;
     this.loops++;
+    next.el.preload = 'auto';
     next.el.currentTime = 0;
     if (next.gain && this.c) {
       const t = this.c.currentTime;
@@ -187,6 +199,7 @@ class Music {
       window.removeEventListener('pointerdown', go, true);
       window.removeEventListener('keydown', go, true);
       this.gestureHooked = false;
+      if (this.active() && this.c) void this.c.resume().catch(() => {});
       this.update();
     };
     window.addEventListener('pointerdown', go, true);

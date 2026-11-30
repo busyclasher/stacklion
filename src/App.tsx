@@ -412,7 +412,12 @@ export default function App() {
   const setSetting = (k: keyof Settings, v: boolean) => {
     const cur = saveRef.current.settings;
     // Switching a sound on also lifts a mute, so the switch always does what it says.
-    const settings = { ...cur, [k]: v, ...((k === 'sound' || k === 'ambience' || k === 'music') && v ? { muted: false } : {}) };
+    const settings = {
+      ...cur,
+      [k]: v,
+      ...((k === 'sound' || k === 'ambience' || k === 'music') && v ? { muted: false } : {}),
+      ...(k === 'music' ? { musicSet: true } : {}),
+    };
     persist({ ...saveRef.current, settings });
     // Start audio inside the user gesture so browsers allow it.
     if (k === 'sound' && v) playSfx('select', true);
