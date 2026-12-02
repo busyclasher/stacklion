@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:4173/",
+  "url": "http://127.0.0.1:5173/",
   "browser": "Chrome headless, --autoplay-policy=user-gesture-required",
   "note": "Mocked/instrumented checks; no listening test",
   "results": [

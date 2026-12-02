@@ -8,6 +8,7 @@ import { FeedbackPanel } from './components/FeedbackPanel';
 import { Landing, MODE_INFO, type DailyStatus } from './components/Landing';
 import { defaultConfig, ModeSetup, type ModeConfig } from './components/ModeSetup';
 import { DiveLog } from './components/DiveLog';
+import { FieldGuide } from './components/FieldGuide';
 import { pacing, recentDives, skillSonar, windowTotals } from './game/analytics';
 import { OceanCanvas } from './components/OceanCanvas';
 import { QuestionPanel } from './components/QuestionPanel';
@@ -15,6 +16,7 @@ import { Results } from './components/Results';
 import { BANK_VERSION, getQuestion, hasQuestion, QUESTIONS } from './content/questions';
 import { DESCENT_MS, totals, zoneForDepth } from './game/constants';
 import { dailySeed, selectQuestions, utcDateKey } from './game/daily';
+import { FIELD_GUIDE, guideProgress, newlyLogged, runDepth } from './game/fieldGuide';
 import { createRun, isDeferred, recoverRun, reduceRun, type RunAction } from './game/reducer';
 import { recommend } from './game/recommend';
 import { eligible, planRecovery, selectDrill, type RecoveryPlan } from './game/selection';
@@ -25,6 +27,7 @@ import {
   loadSave,
   STORAGE_KEY,
   withCompletedDaily,
+  withDeepest,
   withHistoryCleared,
   withRunHistory,
   writeSave,
@@ -39,6 +42,7 @@ type View =
   | { kind: 'landing' }
   | { kind: 'setup'; config: ModeConfig }
   | { kind: 'log' }
+  | { kind: 'guide'; back: Exclude<View, { kind: 'guide' }> }
   | { kind: 'run' }
   | { kind: 'record'; results: RoundResult[]; dateKey: string };
 
@@ -109,6 +113,8 @@ export default function App() {
   const [run, setRun] = useState<Run | null>(null);
   const [practice, setPractice] = useState<PracticeSetup | null>(null);
   const [view, setView] = useState<View>({ kind: 'landing' });
+  /** Field Guide entries the latest completed run logged for the first time. */
+  const [sightings, setSightings] = useState<{ runId: string; ids: string[] } | null>(null);
   const [pulse, setPulse] = useState<{ kind: 'correct' | 'wrong'; n: number } | null>(null);
   const [layout, setLayout] = useState<SceneLayout>({ anchorX: 0.5, anchorY: 0.45 });
   const runRef = useRef<Run | null>(null);
@@ -189,11 +195,15 @@ export default function App() {
       if (next.phase === 'results') playSfx('results', sound);
 
       const s = saveRef.current;
+      if (next.phase === 'results') {
+        const fresh = newlyLogged(s.deepest, runDepth(next.results));
+        setSightings({ runId: next.id, ids: fresh.map((e) => e.id) });
+      }
       if (next.mode === 'daily') {
-        persist(next.phase === 'results' ? withRunHistory(withCompletedDaily(s, next), next) : { ...s, activeDaily: next });
+        persist(next.phase === 'results' ? withDeepest(withRunHistory(withCompletedDaily(s, next), next), next) : { ...s, activeDaily: next });
       } else if (next.phase === 'results') {
         // Practice runs are only logged once complete, and only to history.
-        persist(withRunHistory(s, next));
+        persist(withDeepest(withRunHistory(s, next), next));
       }
     },
     [persist, sound, conflictFor],
@@ -364,8 +374,10 @@ export default function App() {
 
   // ── scene: where should the diver be? ──
   const sceneDepth = useMemo(() => {
-    if (view.kind === 'record') return totals(view.results).depth;
-    if (!run || view.kind !== 'run') return 0;
+    // The Field Guide keeps the diver wherever the screen it was opened from left them.
+    const v = view.kind === 'guide' ? view.back : view;
+    if (v.kind === 'record') return totals(v.results).depth;
+    if (!run || v.kind !== 'run') return 0;
     // Sprint: the diver stays put until results, so depth can't reveal a grade.
     if (isDeferred(run) && run.phase !== 'results') return 0;
     // During feedback the HUD already shows the new depth, but the diver descends only on Continue.
@@ -458,6 +470,8 @@ export default function App() {
         onDaily={startDaily}
         onMode={(m) => openSetup(m)}
         onLog={() => setView({ kind: 'log' })}
+        onGuide={() => setView({ kind: 'guide', back: { kind: 'landing' } })}
+        guide={guideProgress(save.deepest)}
         onSetting={setSetting}
       />
     );
@@ -476,6 +490,19 @@ export default function App() {
         onExplore={() => openSetup('explorer')}
         onClear={() => persist(withHistoryCleared(saveRef.current, Date.now()))}
         onBack={goHome}
+      />
+    );
+  } else if (view.kind === 'guide') {
+    const back = view.back;
+    const fromRun = back.kind === 'run' && run;
+    screen = (
+      <FieldGuide
+        deepest={save.deepest}
+        fresh={fromRun && sightings?.runId === run.id ? sightings.ids : []}
+        diverSlot={slotRef}
+        onExplore={() => openSetup('explorer')}
+        onBack={() => setView(back)}
+        backLabel={back.kind === 'landing' ? 'Back' : 'Back to results'}
       />
     );
   } else if (view.kind === 'setup') {
@@ -513,6 +540,8 @@ export default function App() {
         streak={streak}
         diverSlot={slotRef}
         recommendation={recommendFor(run.results, run.timed)}
+        sightings={sightings?.runId === run.id ? FIELD_GUIDE.filter((e) => sightings.ids.includes(e.id)) : []}
+        onGuide={() => setView({ kind: 'guide', back: { kind: 'run' } })}
         onAgain={!isDaily && practice ? () => (practice.config.mode === 'recovery' && !recoveryPlan ? goHome() : startMode(practice.config)) : undefined}
         onHome={goHome}
       />

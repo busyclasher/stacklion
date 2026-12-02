@@ -450,3 +450,34 @@ pre:focus-visible, .q-prompt:focus-visible, .res-depth:focus-visible {
   .dive-date { grid-column: 1; grid-row: 2; font-size: 0.78rem; }
   .dive-score { grid-row: 1 / span 2; align-self: center; }
 }
+
+/* ── field guide ── */
+.landing-links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.landing-links .btn { flex: 1 1 13rem; }
+.guide-meter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 0.75rem 0 0.2rem; }
+.guide-meter span { height: 8px; background: #15304b; box-shadow: inset 0 -2px 0 #0a1a2b; }
+.guide-meter span.on { background: var(--gold); box-shadow: inset 0 -2px 0 var(--gold-dark); }
+.guide-from { font-weight: 600; letter-spacing: 0.04em; text-transform: none; color: var(--ink-mute); margin-left: 0.35rem; }
+.guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem; }
+.guide-card { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.6rem 0.7rem; background: #0d2035; border: 2px solid var(--line); min-width: 0; }
+.guide-card.is-locked { background: #0a1828; border-style: dashed; border-color: #1d3a57; }
+.guide-card.is-new { border-color: var(--gold-dark); background: #1c1a10; }
+.guide-card.gk-reward.is-logged { border-color: var(--gold-dark); }
+.guide-art { flex: none; width: 64px; height: 48px; display: grid; place-items: center; background: #071424; }
+.guide-art svg { display: block; }
+.is-locked .guide-art { background: #081322; }
+.guide-text { min-width: 0; }
+.guide-name { margin: 0; font-weight: 900; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.guide-unknown { color: var(--ink-mute); font-weight: 700; }
+.guide-new { font-size: 0.68rem; padding: 0 0.35rem; }
+.guide-depth { margin: 0.05rem 0 0; font-size: 0.78rem; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.is-logged .guide-depth { color: var(--turq); }
+.guide-fact { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--ink-dim); }
+.sightings { margin-top: 1.1rem; padding: 0.75rem 0.85rem; border: 2px solid var(--gold-dark); background: rgba(255, 204, 77, 0.07); }
+.sightings-k { color: var(--gold); }
+.sightings-list { list-style: none; margin: 0.5rem 0 0.7rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; }
+.sightings-list li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; font-weight: 700; }
+.sightings-list .guide-art { width: 40px; height: 28px; }
+@media (max-width: 400px) {
+  .guide-card { padding: 0.5rem 0.55rem; gap: 0.55rem; }
+}

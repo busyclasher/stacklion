@@ -1,4 +1,5 @@
 import { ROUNDS } from './constants';
+import { deepestFromRecords, normaliseDepth, runDepth } from './fieldGuide';
 import { MAX_HISTORY, mergeHistory, attemptsFor, type Attempt } from './history';
 import type { Mode, Outcome, Run, RoundResult } from './types';
 
@@ -36,12 +37,14 @@ export interface SaveData {
   history: Attempt[];
   /** When history was last cleared (ms, 0 = never). Records at or before it are dropped, even if another tab still has them. */
   historyClearedAt: number;
+  /** Deepest earned depth (m) of any single completed dive, in any mode. Unlocks the Field Guide. Never lowered. */
+  deepest: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = { sound: false, music: true, musicSet: false, ambience: false, muted: false, reduceMotion: false };
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [], historyClearedAt: 0 };
+  return { version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, activeDaily: null, dailies: {}, history: [], historyClearedAt: 0, deepest: 0 };
 }
 
 // ---------- validation guards ----------
@@ -147,6 +150,8 @@ export function parseSave(raw: string | null): SaveData {
     const valid = data.history.filter(isAttempt);
     save.history = mergeHistory(valid.slice(Math.max(0, valid.length - MAX_HISTORY)), []).filter((a) => a.at > save.historyClearedAt);
   }
+  // Saves from before the Field Guide have no `deepest`: recover it from what they do have.
+  save.deepest = Math.max(normaliseDepth(data.deepest), deepestFromRecords(Object.values(save.dailies), save.history));
   return save;
 }
 
@@ -157,7 +162,14 @@ export function withRunHistory(save: SaveData, run: Run): SaveData {
   return { ...save, history: mergeHistory(save.history, add) };
 }
 
-/** Forget practice history (Recovery, reviews and the Dive Log). Daily results and streaks are kept. */
+/** Raise the deepest-dive record for a completed run (any mode). Idempotent; never lowers it. */
+export function withDeepest(save: SaveData, run: Run): SaveData {
+  if (run.phase !== 'results') return save;
+  const d = runDepth(run.results);
+  return d > save.deepest ? { ...save, deepest: d } : save;
+}
+
+/** Forget practice history (Recovery, reviews and the Dive Log). Daily results, streaks and Field Guide sightings are kept. */
 export function withHistoryCleared(save: SaveData, now: number): SaveData {
   return { ...save, history: [], historyClearedAt: Math.max(now, save.historyClearedAt) };
 }
@@ -233,7 +245,8 @@ export function mergeForWrite(stored: SaveData, next: SaveData): SaveData {
   const activeDaily = a && a.dateKey && dailies[a.dateKey] ? null : a;
   const historyClearedAt = Math.max(stored.historyClearedAt, next.historyClearedAt);
   const history = mergeHistory(stored.history, next.history).filter((a) => a.at > historyClearedAt);
-  return { ...next, dailies, activeDaily, history, historyClearedAt };
+  const deepest = Math.max(stored.deepest, next.deepest);
+  return { ...next, dailies, activeDaily, history, historyClearedAt, deepest };
 }
 
 export type DailyConflict = 'completed-elsewhere' | 'replaced-elsewhere' | 'advanced-elsewhere' | null;

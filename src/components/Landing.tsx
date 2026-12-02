@@ -30,10 +30,13 @@ interface Props {
   recoveryBlocked: string | null;
   onMode: (m: PracticeMode) => void;
   onLog: () => void;
+  onGuide: () => void;
+  /** Field Guide entries logged so far. */
+  guide: { logged: number; total: number };
   onSetting: (k: keyof Settings, v: boolean) => void;
 }
 
-export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, recoveryBlocked, onDaily, onMode, onLog, onSetting }: Props) {
+export function Landing({ daily, dateKey, streak, settings, storageAvailable, notice, saveFailed, diverSlot, recoveryBlocked, onDaily, onMode, onLog, onGuide, guide, onSetting }: Props) {
   const primary =
     daily.kind === 'new'
       ? 'Begin Dive'
@@ -117,9 +120,14 @@ export function Landing({ daily, dateKey, streak, settings, storageAvailable, no
             );
           })}
         </ul>
-        <button type="button" className="btn btn-ghost" onClick={onLog}>
-          Dive Log · skill sonar
-        </button>
+        <div className="landing-links">
+          <button type="button" className="btn btn-ghost" onClick={onLog}>
+            Dive Log · skill sonar
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onGuide}>
+            Field Guide · {guide.logged}/{guide.total}
+          </button>
+        </div>
 
         <fieldset className="settings">
           <legend>Settings</legend>

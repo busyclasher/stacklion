@@ -143,7 +143,7 @@ export function DiveLog({ sonar, pacing, totals, dives, diverSlot, onFocus, onUn
 
         <dialog ref={confirm} className="panel dialog" aria-labelledby="clear-title" onClick={(e) => e.target === e.currentTarget && confirm.current?.close()}>
           <h2 id="clear-title">Clear practice history?</h2>
-          <p>This removes the Dive Log, Recovery and review schedule. Your Daily results and streak are kept. This can't be undone.</p>
+          <p>This removes the Dive Log, Recovery and review schedule. Your Daily results, streak and Field Guide are kept. This can't be undone.</p>
           <div className="actions">
             <button
               type="button"

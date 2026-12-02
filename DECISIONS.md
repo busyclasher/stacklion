@@ -101,3 +101,11 @@ Rules from `.agents/skills/learning-analytics-integrity-stress`.
 | Choice is kept | `musicSet` records that the player switched music themselves. Saves from before this change stored `music: false` without a choice, so they now get music on. An explicit off after this change is remembered. |
 | Mute visible | Because music is on, the dive-screen Mute button now shows by default. HUD spacing was tightened up to 400 px wide so it fits at 375 px. |
 | Test changes | ST-U01 ("all audio off → zero audio nodes") now starts from a profile with music switched off, with the same assertions. ST-R02 (offline) allows only the music file's own failed download, and checks that music then gives up cleanly. |
+
+## Field Guide (2026-12-02, user asked to "continue expanding the UI")
+- A collection screen for the asset plan's "creatures, reward sprites" step. It has 18 entries, all reusing the existing original sprites; no new art files.
+- An entry is logged once a **single completed dive, in any mode**, reaches its depth. Each entry's depth is where that sprite appears in the ocean scene. The sunken chest at 7,000 m is the reward for a perfect dive and is labelled as a game reward, not wildlife.
+- Saves store `deepest` (whole 1,000 m, 0–7,000). It is never lowered, is merged across tabs with max, and is kept when practice history is cleared (the clear dialog says so). Saves made before this field are backfilled from their dailies and history.
+- Facts describe the real animals in general terms. The game's depths are stylised, so a fact never claims the animal lives at its game depth.
+- Results show "New in your Field Guide" only for entries that dive logged for the first time. In Sprint it appears only at results, so it reveals nothing early.
+- The guide changes no scoring, Daily, streak or selection rule.

@@ -14,7 +14,8 @@
     "perf": "node scripts/perf.mjs",
     "rehearsal": "node scripts/rehearsal.mjs",
     "modes": "node scripts/modes.mjs",
-    "audio": "node scripts/audio.mjs"
+    "audio": "node scripts/audio.mjs",
+    "guide": "node scripts/guide.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

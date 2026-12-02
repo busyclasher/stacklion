@@ -6,6 +6,8 @@ import { pct, runReport } from '../game/analytics';
 import { correctAnswerText, displayAnswer } from '../game/grading';
 import { copyText, shareText } from '../game/share';
 import type { Mode, Outcome, RoundResult } from '../game/types';
+import type { GuideEntry } from '../game/fieldGuide';
+import { GuideSpriteIcon } from './FieldGuide';
 import { DepthGauge } from './Hud';
 import { PixelText } from './PixelText';
 import { TOPIC_LABEL } from './QuestionPanel';
@@ -27,12 +29,15 @@ interface Props {
   streak: number;
   diverSlot: Ref<HTMLDivElement>;
   recommendation: (Recommendation & { onClick: () => void }) | null;
+  /** Field Guide entries this dive logged for the first time. */
+  sightings?: readonly GuideEntry[];
+  onGuide?: () => void;
   /** Restart the same practice setup. Absent for Daily. */
   onAgain?: () => void;
   onHome: () => void;
 }
 
-export function Results({ results, mode, label, detail, streak, diverSlot, recommendation, onAgain, onHome }: Props) {
+export function Results({ results, mode, label, detail, streak, diverSlot, recommendation, sightings = [], onGuide, onAgain, onHome }: Props) {
   const t = totals(results);
   const zone = zoneForDepth(t.depth);
   const full = results.length === ROUNDS;
@@ -119,6 +124,25 @@ export function Results({ results, mode, label, detail, streak, diverSlot, recom
             <p className="recommend-reason">{recommendation.reason}</p>
             <button type="button" className="btn btn-primary" onClick={recommendation.onClick}>
               {recommendation.title} →
+            </button>
+          </div>
+        )}
+
+        {sightings.length > 0 && onGuide && (
+          <div className="sightings">
+            <p className="recommend-k sightings-k">
+              New in your Field Guide · {sightings.length} {sightings.length === 1 ? 'entry' : 'entries'}
+            </p>
+            <ul className="sightings-list">
+              {sightings.map((e) => (
+                <li key={e.id}>
+                  <GuideSpriteIcon entry={e} logged box={[40, 28]} />
+                  <span>{e.name}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn-ghost" onClick={onGuide}>
+              Open Field Guide
             </button>
           </div>
         )}
