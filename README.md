@@ -1,5 +1,9 @@
 # Deep Dive
 
+**[Play it in your browser](https://deep-dive-virid-pi.vercel.app)**
+
+![Deep Dive gameplay: a pixel-art diver in the Twilight Zone at 3,000 m, next to a multiple-choice question about building a binary heap](docs/images/gameplay.png)
+
 A browser game for practising coding interview questions. Each dive is seven rounds. Every correct answer earns 100 XP and takes the diver 1,000 m deeper, through five pixel-art zones: Surface, Sunlit Reef, Twilight Zone, Deep Sea and The Abyss.
 
 It runs entirely in the browser. Progress is kept in `localStorage`, and there is no backend or network service.
