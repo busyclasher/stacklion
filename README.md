@@ -6,6 +6,8 @@
 
 A browser game for practising coding interview questions. Each dive is seven rounds. Every correct answer earns 100 XP and takes the diver 1,000 m deeper, through five pixel-art zones: Surface, Sunlit Reef, Twilight Zone, Deep Sea and The Abyss.
 
+[Play Deep Dive](https://deep-dive-virid-pi.vercel.app/)
+
 It runs entirely in the browser. Progress is kept in `localStorage`, and there is no backend or network service.
 
 ## Run it
